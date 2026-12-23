@@ -6,4 +6,6 @@ class SharedPrefKey {
   static const fcmToken = 'fcm_token';
   static const kAccessToken = 'AccessToken';
   static const kRefreshToken = 'RefreshToken';
+  static const selectedRouteId = 'selected_route_id';
+  static const selectedDateIst = 'selected_date_ist';
 }

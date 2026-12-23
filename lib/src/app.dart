@@ -1,4 +1,5 @@
 import 'package:shuttle_bus/src/routing/app_router_config.dart';
+import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
 import 'package:shuttle_bus/src/theme/theme.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/material.dart';
@@ -67,9 +68,11 @@ class _MyAppState extends State<MyApp> {
               GlobalCupertinoLocalizations.delegate,
               // CountryLocalizations.delegate,
             ],
-            routeInformationParser: _router.routeInformationParser,
+            routeInformationParser:
+                ShuttleRouteInformationParser(_router.routeInformationParser),
             routerDelegate: _router.routerDelegate,
             routeInformationProvider: _router.routeInformationProvider,
+            backButtonDispatcher: _router.backButtonDispatcher,
             locale: state.language,
             themeAnimationCurve: Curves.decelerate,
             title: BuildConfig.instance.config.appName,

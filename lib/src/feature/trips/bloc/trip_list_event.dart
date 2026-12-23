@@ -11,6 +11,19 @@ final class InitializeTripList extends TripListEvent {
   const InitializeTripList();
 }
 
+final class ApplyDeepLink extends TripListEvent {
+  const ApplyDeepLink({
+    this.routeParam,
+    this.dateParam,
+  });
+
+  final String? routeParam;
+  final String? dateParam;
+
+  @override
+  List<Object?> get props => [routeParam, dateParam];
+}
+
 final class SelectRoute extends TripListEvent {
   const SelectRoute(this.routeId);
 
@@ -27,6 +40,14 @@ final class SelectDate extends TripListEvent {
 
   @override
   List<Object?> get props => [dateIst];
+}
+
+final class RestorePreviousSelection extends TripListEvent {
+  const RestorePreviousSelection();
+}
+
+final class DismissNotice extends TripListEvent {
+  const DismissNotice();
 }
 
 final class RetryLoadTrips extends TripListEvent {

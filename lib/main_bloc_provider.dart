@@ -30,8 +30,7 @@ class MainBlocProvider extends StatelessWidget {
             create: (context) => LoginBloc(context.read<LoginRepo>()),
           ),
           BlocProvider<TripListBloc>(
-            create: (context) => TripListBloc(context.read<ShuttleApi>())
-              ..add(const InitializeTripList()),
+            create: (context) => TripListBloc(context.read<ShuttleApi>()),
           ),
         ],
         child: child,
