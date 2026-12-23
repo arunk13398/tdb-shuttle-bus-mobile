@@ -7,6 +7,21 @@ import 'bloc/trip_list_bloc.dart';
 import 'widget/booking_form_sheet.dart';
 import 'widget/trip_card.dart';
 
+class _ClassicPalette {
+  const _ClassicPalette._();
+
+  static const Color navy = Color(0xFF16324F);
+  static const Color navySoft = Color(0xFF21466C);
+  static const Color gold = Color(0xFFB68A35);
+  static const Color ivory = Color(0xFFF7F5F0);
+  static const Color border = Color(0xFFE4DDD0);
+  static const Color stone = Color(0xFF6B655B);
+  static const Color ink = Color(0xFF1B2430);
+  static const Color crimson = Color(0xFF8C2D2D);
+  static const Color crimsonBg = Color(0xFFF9ECEC);
+  static const Color goldBg = Color(0xFFF7EFE0);
+}
+
 class TripListScreen extends StatefulWidget {
   const TripListScreen({
     super.key,
@@ -125,9 +140,25 @@ class _TripListScreenState extends State<TripListScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Booking ${booking.id} confirmed for ${booking.seats} '
-          '${booking.seats == 1 ? 'seat' : 'seats'}.',
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _ClassicPalette.navy,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Row(
+          children: [
+            const Icon(
+              Icons.check_circle_outline_rounded,
+              color: Color(0xFFE7C873),
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Booking ${booking.id} confirmed for ${booking.seats} '
+                '${booking.seats == 1 ? 'seat' : 'seats'}.',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -135,8 +166,22 @@ class _TripListScreenState extends State<TripListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
+    final canvasColor =
+        isDark ? colorScheme.surface : _ClassicPalette.ivory;
+    final headerBg =
+        isDark ? colorScheme.surfaceContainerLow : _ClassicPalette.navy;
+    final headerFg = isDark ? colorScheme.onSurface : Colors.white;
+    final panelBg =
+        isDark ? colorScheme.surfaceContainerLow : Colors.white;
+    final borderColor =
+        isDark ? colorScheme.outlineVariant : _ClassicPalette.border;
+    final mutedText =
+        isDark ? colorScheme.onSurfaceVariant : _ClassicPalette.stone;
 
     return BlocBuilder<TripListBloc, TripListState>(
       builder: (context, state) {
@@ -152,8 +197,13 @@ class _TripListScreenState extends State<TripListScreen> {
             }
           },
           child: Scaffold(
+            backgroundColor: canvasColor,
             appBar: AppBar(
-              title: const Text('Shuttle Bus'),
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              backgroundColor: headerBg,
+              foregroundColor: headerFg,
+              centerTitle: false,
               leading: state.canGoBack
                   ? IconButton(
                       key: const ValueKey('trip-list-back-button'),
@@ -164,6 +214,28 @@ class _TripListScreenState extends State<TripListScreen> {
                       icon: const Icon(Icons.arrow_back_rounded),
                     )
                   : null,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Shuttle Bus',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: headerFg,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  Text(
+                    'Pilgrim Express • IST Schedule',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: isDark
+                          ? colorScheme.onSurfaceVariant
+                          : Colors.white.withValues(alpha: 0.78),
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
+              ),
               actions: [
                 IconButton(
                   key: const ValueKey('open-date-picker-button'),
@@ -173,7 +245,17 @@ class _TripListScreenState extends State<TripListScreen> {
                       : () => _openDatePicker(context, state),
                   icon: const Icon(Icons.calendar_month_outlined),
                 ),
+                const SizedBox(width: 4),
               ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(2),
+                child: Container(
+                  height: 2,
+                  color: _ClassicPalette.gold.withValues(
+                    alpha: isDark ? 0.5 : 0.85,
+                  ),
+                ),
+              ),
             ),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,25 +266,35 @@ class _TripListScreenState extends State<TripListScreen> {
                     margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 8,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: colorScheme.tertiaryContainer,
+                      color: isDark
+                          ? colorScheme.tertiaryContainer
+                          : _ClassicPalette.goldBg,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _ClassicPalette.gold.withValues(alpha: 0.45),
+                      ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.info_outline_rounded,
                           size: 20,
-                          color: colorScheme.onTertiaryContainer,
+                          color: isDark
+                              ? colorScheme.onTertiaryContainer
+                              : const Color(0xFF7A5A14),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             state.noticeMessage!,
                             style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onTertiaryContainer,
+                              color: isDark
+                                  ? colorScheme.onTertiaryContainer
+                                  : _ClassicPalette.ink,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -216,111 +308,217 @@ class _TripListScreenState extends State<TripListScreen> {
                           icon: Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: colorScheme.onTertiaryContainer,
+                            color: isDark
+                                ? colorScheme.onTertiaryContainer
+                                : const Color(0xFF7A5A14),
                           ),
                         ),
                       ],
                     ),
                   ),
-                if (hasRoutes) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Text(
-                      'Route',
-                      style: textTheme.labelLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: panelBg,
+                    border: Border(
+                      bottom: BorderSide(color: borderColor, width: 1),
                     ),
+                    boxShadow: isDark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x0816324F),
+                              blurRadius: 10,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
                   ),
-                  SizedBox(
-                    height: 48,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: state.routes.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final route = state.routes[index];
-                        final isSelected = route.id == state.selectedRouteId;
-                        return ChoiceChip(
-                          key: ValueKey('route-chip-${route.id}'),
-                          label: Text('${route.origin} → ${route.destination}'),
-                          selected: isSelected,
-                          onSelected: (_) => context
-                              .read<TripListBloc>()
-                              .add(SelectRoute(route.id)),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Date (IST)',
-                        style: textTheme.labelLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                      if (hasRoutes) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                          child: Text(
+                            'SELECT ROUTE',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: mutedText,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
                         ),
-                      ),
-                      Text(
-                        formatIstShortDate(state.selectedDateIst),
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                        SizedBox(
+                          height: 44,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: state.routes.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final route = state.routes[index];
+                              final isSelected =
+                                  route.id == state.selectedRouteId;
+                              return ChoiceChip(
+                                key: ValueKey('route-chip-${route.id}'),
+                                label: Text(
+                                  '${route.origin} → ${route.destination}',
+                                ),
+                                selected: isSelected,
+                                showCheckmark: false,
+                                backgroundColor: isDark
+                                    ? colorScheme.surfaceContainerHighest
+                                    : _ClassicPalette.ivory,
+                                selectedColor: isDark
+                                    ? colorScheme.primary
+                                    : _ClassicPalette.navy,
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? (isDark
+                                          ? colorScheme.primary
+                                          : _ClassicPalette.navy)
+                                      : borderColor,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                labelStyle: textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: isSelected
+                                      ? (isDark
+                                          ? colorScheme.onPrimary
+                                          : Colors.white)
+                                      : (isDark
+                                          ? colorScheme.onSurface
+                                          : _ClassicPalette.ink),
+                                ),
+                                onSelected: (_) => context
+                                    .read<TripListBloc>()
+                                    .add(SelectRoute(route.id)),
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 68,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: state.availableDates.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final date = state.availableDates[index];
-                      final isSelected =
-                          isSameCalendarDate(date, state.selectedDateIst);
-                      final labelTop =
-                          index == 0 ? 'Today' : istWeekdayShort(date);
-                      return ChoiceChip(
-                        key: ValueKey('date-chip-${formatIstDateKey(date)}'),
-                        selected: isSelected,
-                        showCheckmark: false,
-                        label: Column(
-                          mainAxisSize: MainAxisSize.min,
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              labelTop,
+                              'TRAVEL DATE (IST)',
                               style: textTheme.labelSmall?.copyWith(
-                                color: isSelected
-                                    ? colorScheme.onSecondaryContainer
-                                    : colorScheme.onSurfaceVariant,
+                                color: mutedText,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
                               ),
                             ),
-                            Text(
-                              '${date.day} ${istMonthShort(date)}',
-                              style: textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? colorScheme.surfaceContainerHighest
+                                    : _ClassicPalette.goldBg,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                formatIstShortDate(state.selectedDateIst),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: isDark
+                                      ? colorScheme.primary
+                                      : const Color(0xFF836019),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        onSelected: (_) =>
-                            context.read<TripListBloc>().add(SelectDate(date)),
-                      );
-                    },
+                      ),
+                      SizedBox(
+                        height: 68,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: state.availableDates.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final date = state.availableDates[index];
+                            final isSelected =
+                                isSameCalendarDate(date, state.selectedDateIst);
+                            final labelTop =
+                                index == 0 ? 'Today' : istWeekdayShort(date);
+                            return ChoiceChip(
+                              key: ValueKey(
+                                'date-chip-${formatIstDateKey(date)}',
+                              ),
+                              selected: isSelected,
+                              showCheckmark: false,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
+                              backgroundColor: isDark
+                                  ? colorScheme.surfaceContainerHighest
+                                  : _ClassicPalette.ivory,
+                              selectedColor: isDark
+                                  ? colorScheme.primary
+                                  : _ClassicPalette.navy,
+                              side: BorderSide(
+                                color: isSelected
+                                    ? (isDark
+                                        ? colorScheme.primary
+                                        : _ClassicPalette.navy)
+                                    : borderColor,
+                                width: isSelected ? 1.2 : 1,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              label: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    labelTop,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      letterSpacing: 0.4,
+                                      fontWeight: FontWeight.w500,
+                                      color: isSelected
+                                          ? (isDark
+                                              ? colorScheme.onPrimary
+                                              : const Color(0xFFE7C873))
+                                          : mutedText,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${date.day} ${istMonthShort(date)}',
+                                    style: textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected
+                                          ? (isDark
+                                              ? colorScheme.onPrimary
+                                              : Colors.white)
+                                          : (isDark
+                                              ? colorScheme.onSurface
+                                              : _ClassicPalette.ink),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              onSelected: (_) => context
+                                  .read<TripListBloc>()
+                                  .add(SelectDate(date)),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Divider(height: 1),
                 Expanded(
                   child: _TripListBody(
                     state: state,
@@ -358,19 +556,36 @@ class _TripListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final mutedText =
+        isDark ? colorScheme.onSurfaceVariant : _ClassicPalette.stone;
 
     switch (state.status) {
       case TripListStatus.initial:
       case TripListStatus.loading:
-        return const Center(
+        return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 12),
-              Text('Loading trips...'),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.8,
+                  color: isDark ? colorScheme.primary : _ClassicPalette.navy,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Loading trips...',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: mutedText,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
         );
@@ -378,27 +593,62 @@ class _TripListBody extends StatelessWidget {
       case TripListStatus.error:
         return Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.cloud_off_rounded,
-                  size: 48,
-                  color: colorScheme.error,
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? colorScheme.errorContainer
+                        : _ClassicPalette.crimsonBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: (isDark
+                              ? colorScheme.error
+                              : _ClassicPalette.crimson)
+                          .withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.cloud_off_rounded,
+                    size: 36,
+                    color: isDark
+                        ? colorScheme.onErrorContainer
+                        : _ClassicPalette.crimson,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
                   state.errorMessage ??
                       'Something went wrong while loading trips.',
                   textAlign: TextAlign.center,
-                  style: textTheme.bodyLarge,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: isDark
+                        ? colorScheme.onSurface
+                        : _ClassicPalette.ink,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 FilledButton.icon(
                   key: const ValueKey('trip-list-retry-button'),
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
+                  style: FilledButton.styleFrom(
+                    backgroundColor:
+                        isDark ? colorScheme.primary : _ClassicPalette.navy,
+                    foregroundColor:
+                        isDark ? colorScheme.onPrimary : Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Retry'),
                 ),
               ],
@@ -409,26 +659,61 @@ class _TripListBody extends StatelessWidget {
       case TripListStatus.empty:
         return Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.directions_bus_outlined,
-                  size: 48,
-                  color: colorScheme.onSurfaceVariant,
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? colorScheme.surfaceContainerHighest
+                        : Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark
+                          ? colorScheme.outlineVariant
+                          : _ClassicPalette.border,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.directions_bus_outlined,
+                    size: 36,
+                    color: mutedText,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
                   'No trips scheduled for this date.',
                   textAlign: TextAlign.center,
-                  style: textTheme.bodyLarge,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: isDark
+                        ? colorScheme.onSurface
+                        : _ClassicPalette.ink,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 OutlinedButton.icon(
                   key: const ValueKey('trip-list-empty-retry-button'),
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor:
+                        isDark ? colorScheme.primary : _ClassicPalette.navySoft,
+                    side: BorderSide(
+                      color: isDark
+                          ? colorScheme.outline
+                          : _ClassicPalette.border,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Retry'),
                 ),
               ],
@@ -438,14 +723,45 @@ class _TripListBody extends StatelessWidget {
 
       case TripListStatus.loaded:
         final route = state.selectedRoute;
+        final openCount = state.trips
+            .where((t) => !t.hasDeparted(state.nowUtc) && !t.isFull)
+            .length;
+
         return RefreshIndicator(
+          color: isDark ? colorScheme.primary : _ClassicPalette.navy,
           onRefresh: onRefresh,
           child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: state.trips.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            itemCount: state.trips.length + 1,
+            separatorBuilder: (_, index) =>
+                SizedBox(height: index == 0 ? 10 : 12),
             itemBuilder: (context, index) {
-              final trip = state.trips[index];
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'DEPARTURES',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: mutedText,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      Text(
+                        '${state.trips.length} trips • $openCount available',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: mutedText,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final trip = state.trips[index - 1];
               return TripCard(
                 trip: trip,
                 nowUtc: state.nowUtc,
