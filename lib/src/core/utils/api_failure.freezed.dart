@@ -114,10 +114,7 @@ final _that = this;
 switch (_that) {
 case _ServerError():
 return serverError(_that);case _ClientError():
-return clientError(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
+return clientError(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -179,10 +176,7 @@ return clientError(_that.message);case _:
 switch (_that) {
 case _ServerError():
 return serverError(_that.message);case _ClientError():
-return clientError(_that.message);case _:
-  throw StateError('Unexpected subclass');
-
-}
+return clientError(_that.message);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
