@@ -16,9 +16,9 @@ class TripCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   static const Color _black = Color(0xFF0E1116);
-  static const Color _green = Color(0xFF15803D);
-  static const Color _greenTint = Color(0xFFEDFDF3);
-  static const Color _greenBorder = Color(0xFFBBE9CC);
+  static const Color _blue = Color(0xFF0B64D9);
+  static const Color _blueTint = Color(0xFFEDF4FC);
+  static const Color _blueBorder = Color(0xFFC8DDF7);
   static const Color _amber = Color(0xFFB45309);
   static const Color _amberTint = Color(0xFFFEF6E7);
   static const Color _amberBorder = Color(0xFFF6D69E);
@@ -105,14 +105,11 @@ class TripCard extends StatelessWidget {
       iconFg = statusFg;
     } else {
       statusLabel = l10n.seatsLeft(trip.remainingSeats);
-      statusDot = isDark ? const Color(0xFF4ADE80) : _green;
-      statusBg = isDark
-          ? const Color(0xFF14532D).withValues(alpha: 0.45)
-          : _greenTint;
-      statusFg = isDark ? const Color(0xFF86EFAC) : _green;
-      cardBorder = isDark
-          ? const Color(0xFF4ADE80).withValues(alpha: 0.35)
-          : _greenBorder;
+      statusDot = isDark ? colorScheme.primary : _blue;
+      statusBg = isDark ? colorScheme.primaryContainer : _blueTint;
+      statusFg = isDark ? colorScheme.onPrimaryContainer : _blue;
+      cardBorder =
+          isDark ? colorScheme.primary.withValues(alpha: 0.35) : _blueBorder;
       barColor = statusDot;
       iconBg = statusBg;
       iconFg = statusFg;
