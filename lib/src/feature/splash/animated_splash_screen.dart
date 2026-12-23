@@ -254,7 +254,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       return;
     }
 
-    final targetRoute = w.nextRoute ?? '/${RoutePath.login}';
+    final targetRoute = w.nextRoute ?? '/${RoutePath.trips}';
     GoRouter.maybeOf(context)?.go(targetRoute);
   }
 

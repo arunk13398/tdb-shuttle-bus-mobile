@@ -1,24 +1,35 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
 import '../core/utils/navigator_service.dart';
-import '../feature/Login/login_screen.dart';
-import '../feature/settings/settings_screen.dart';
+import '../feature/bookings/bloc/my_bookings_bloc.dart';
+import '../feature/bookings/my_bookings_screen.dart';
+import '../feature/bookings/repo/bookings_repo.dart';
 import '../feature/splash/splash_screen.dart';
+import '../feature/trips/trip_list_screen.dart';
+import 'deep_link_parser.dart';
 import 'route_path.dart';
 
 class AppRouter {
-  static GoRouter returnRouter() {
-    final GoRouter router = GoRouter(
+  static GoRouter returnRouter({String? initialLocation}) {
+    final resolvedInitial = initialLocation == null
+        ? RoutePath.root
+        : (resolveDeepLinkRedirect(Uri.parse(initialLocation)) ??
+            initialLocation);
+
+    return GoRouter(
       observers: [GoRouterObserver()],
       debugLogDiagnostics: kDebugMode,
       onException: (context, state, router) {},
-      overridePlatformDefaultLocation: true,
+      overridePlatformDefaultLocation: false,
       restorationScopeId: 'Shuttle Bus',
       requestFocus: true,
-      redirectLimit: 1,
+      redirectLimit: 5,
       navigatorKey: NavigatorService.navigatorKey,
-      initialLocation: RoutePath.root,
+      initialLocation: resolvedInitial,
+      redirect: (context, state) => resolveDeepLinkRedirect(state.uri),
       routes: [
         GoRoute(
           name: RoutePath.splashRoute,
@@ -32,30 +43,39 @@ class AppRouter {
           },
         ),
         GoRoute(
-          name: RoutePath.login,
-          path: '/${RoutePath.login}',
+          name: RoutePath.trips,
+          path: '/${RoutePath.trips}',
           pageBuilder: (context, state) {
+            final routeParam = state.uri.queryParameters['route'];
+            final dateParam = state.uri.queryParameters['date'];
             return buildPageWithDefaultTransition<void>(
               context: context,
               state: state,
-              child: const LoginScreen(),
+              child: TripListScreen(
+                deepLinkRoute: routeParam,
+                deepLinkDate: dateParam,
+              ),
             );
           },
         ),
         GoRoute(
-          name: RoutePath.settings,
-          path: '/${RoutePath.settings}',
+          name: RoutePath.bookings,
+          path: '/${RoutePath.bookings}',
           pageBuilder: (context, state) {
             return buildPageWithDefaultTransition<void>(
               context: context,
               state: state,
-              child: const SettingsScreen(),
+              child: BlocProvider<MyBookingsBloc>(
+                create: (context) => MyBookingsBloc(
+                  context.read<BookingsRepo>(),
+                ),
+                child: const MyBookingsScreen(),
+              ),
             );
           },
         ),
       ],
     );
-    return router;
   }
 }
 

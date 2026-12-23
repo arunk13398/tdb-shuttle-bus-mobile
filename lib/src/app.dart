@@ -1,18 +1,18 @@
-import 'package:shuttle_bus/src/routing/app_router_config.dart';
-import 'package:shuttle_bus/src/theme/theme.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'core/flavors/build_config.dart';
-import 'feature/settings/alerts/bloc/settings_bloc.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
+import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
+import 'package:shuttle_bus/src/routing/app_router_config.dart';
+import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
+import 'package:shuttle_bus/src/theme/theme.dart';
+
 import 'localization/app_localization.dart';
 
 class MyApp extends StatefulWidget {
-  const MyApp({
-    super.key,
-  });
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -23,64 +23,56 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return BetterFeedback(
-      themeMode: ThemeMode.light,
-      theme: FeedbackThemeData(
-        sheetIsDraggable: true,
-        dragHandleColor: Colors.black,
-        feedbackSheetColor: Colors.grey[50]!,
-        drawColors: [
-          Colors.red,
-          Colors.green,
-          Colors.blue,
-          Colors.yellow,
-        ],
-      ),
-      darkTheme: FeedbackThemeData.dark(),
-      localizationsDelegates: [
-        GlobalFeedbackLocalizationsDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      localeOverride: const Locale('en'),
-      mode: FeedbackMode.navigate,
-      pixelRatio: 1,
-      child: BlocBuilder<SettingsBloc, SettingsState>(
-        builder: (context, state) {
-          return MaterialApp.router(
+    return BlocBuilder<LocaleBloc, Locale>(
+      builder: (context, activeLocale) {
+        return BetterFeedback(
+          themeMode: ThemeMode.light,
+          theme: FeedbackThemeData(
+            sheetIsDraggable: true,
+            dragHandleColor: Colors.black,
+            feedbackSheetColor: Colors.grey[50]!,
+            drawColors: [
+              Colors.red,
+              Colors.green,
+              Colors.blue,
+              Colors.yellow,
+            ],
+          ),
+          darkTheme: FeedbackThemeData.dark(),
+          localizationsDelegates: [
+            GlobalFeedbackLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          localeOverride: const Locale('en'),
+          mode: FeedbackMode.navigate,
+          pixelRatio: 1,
+          child: MaterialApp.router(
             builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: const TextScaler.linear(1.0)),
-                child: GestureDetector(
-                    onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                    child: child!),
+              return GestureDetector(
+                onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                child: child!,
               );
             },
             scrollBehavior: const ScrollBehaviorModified(),
             debugShowCheckedModeBanner: false,
             localizationsDelegates: const [
+              ...AppLocalizations.localizationsDelegates,
               AppLocalizationDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              // CountryLocalizations.delegate,
             ],
-            routeInformationParser: _router.routeInformationParser,
+            routeInformationParser:
+                ShuttleRouteInformationParser(_router.routeInformationParser),
             routerDelegate: _router.routerDelegate,
             routeInformationProvider: _router.routeInformationProvider,
-            locale: state.language,
+            backButtonDispatcher: _router.backButtonDispatcher,
+            locale: activeLocale,
             themeAnimationCurve: Curves.decelerate,
-            title: BuildConfig.instance.config.appName,
-            supportedLocales: const [
-              Locale('en', 'US'),
-              Locale('es', 'US'),
-            ],
+            title: 'Shuttle Bus',
+            supportedLocales: AppLocalizations.supportedLocales,
             localeResolutionCallback: (locale, supportedLocales) {
-              for (var supportedLocale in supportedLocales) {
-                if (supportedLocale.languageCode == locale?.languageCode &&
-                    supportedLocale.countryCode == locale?.countryCode) {
+              for (final supportedLocale in supportedLocales) {
+                if (supportedLocale.languageCode == locale?.languageCode) {
                   return supportedLocale;
                 }
               }
@@ -89,69 +81,78 @@ class _MyAppState extends State<MyApp> {
             theme: ThemeData.light(useMaterial3: true).copyWith(
               colorScheme: MaterialTheme.lightScheme(),
               textTheme: GoogleFonts.poppinsTextTheme(),
-              pageTransitionsTheme:  const PageTransitionsTheme(
+              tooltipTheme: TooltipThemeData(
+                preferBelow: true,
+                verticalOffset: 24,
+                waitDuration: const Duration(milliseconds: 350),
+                showDuration: const Duration(seconds: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E1116),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF0B64D9).withValues(alpha: 0.6),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x280E1116),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                textStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              pageTransitionsTheme: const PageTransitionsTheme(
                 builders: <TargetPlatform, PageTransitionsBuilder>{
                   TargetPlatform.android:
-                  PredictiveBackPageTransitionsBuilder(),
+                      PredictiveBackPageTransitionsBuilder(),
                 },
               ),
             ),
             darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
-                colorScheme: MaterialTheme.darkScheme(),
-                textTheme: GoogleFonts.poppinsTextTheme(),
-                pageTransitionsTheme:  const PageTransitionsTheme(
-                  builders: <TargetPlatform, PageTransitionsBuilder>{
-                    TargetPlatform.android:
-                    PredictiveBackPageTransitionsBuilder(),
-                  },
-                )
+              colorScheme: MaterialTheme.darkScheme(),
+              textTheme: GoogleFonts.poppinsTextTheme(),
+              tooltipTheme: TooltipThemeData(
+                preferBelow: true,
+                verticalOffset: 24,
+                waitDuration: const Duration(milliseconds: 350),
+                showDuration: const Duration(seconds: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF3B82F6).withValues(alpha: 0.6),
+                  ),
+                ),
+                textStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              pageTransitionsTheme: const PageTransitionsTheme(
+                builders: <TargetPlatform, PageTransitionsBuilder>{
+                  TargetPlatform.android:
+                      PredictiveBackPageTransitionsBuilder(),
+                },
+              ),
             ),
-
-
-            // theme: FlexThemeData.light(
-            //   scheme: state.themeColor,
-            //   // colorScheme: MaterialTheme.lightScheme(),
-            //   surfaceMode: state.themeSurfaceMode,
-            //   blendLevel: 7,
-            //   subThemesData: const FlexSubThemesData(
-            //     blendOnLevel: 10,
-            //     blendOnColors: false,
-            //     useTextTheme: true,
-            //     useM2StyleDividerInM3: true,
-            //   ),
-            //   visualDensity: FlexColorScheme.comfortablePlatformDensity,
-            //   useMaterial3: true,
-            //   swapLegacyOnMaterial3: true,
-            //   fontFamily: GoogleFonts.poppins().fontFamily,
-            // ),
-
-            // darkTheme: ThemeData.dark(useMaterial3: true)
-            //     .copyWith(colorScheme: MaterialTheme.darkScheme()),
-
-            // darkTheme: FlexThemeData.dark(
-            //   scheme: state.themeColor,
-            //   // colorScheme: MaterialTheme.darkScheme(),
-            //   surfaceMode: state.themeSurfaceMode,
-            //   blendLevel: 13,
-            //   subThemesData: const FlexSubThemesData(
-            //     blendOnLevel: 20,
-            //     useTextTheme: true,
-            //     useM2StyleDividerInM3: true,
-            //   ),
-            //   visualDensity: FlexColorScheme.comfortablePlatformDensity,
-            //   useMaterial3: true,
-            //   swapLegacyOnMaterial3: true,
-            //   fontFamily: GoogleFonts.poppins().fontFamily,
-            // ),
-
-            themeMode: state.themeMode,
+            themeMode: ThemeMode.system,
             themeAnimationStyle: AnimationStyle(
               curve: Easing.legacyAccelerate,
               duration: const Duration(seconds: 1),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -165,7 +166,6 @@ class ScrollBehaviorModified extends ScrollBehavior {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
       case TargetPlatform.android:
-        return const ClampingScrollPhysics();
       case TargetPlatform.fuchsia:
       case TargetPlatform.linux:
       case TargetPlatform.windows:

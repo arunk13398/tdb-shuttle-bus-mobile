@@ -22,16 +22,22 @@ class CustomTextFormField extends StatefulWidget {
     this.minLines,
     this.hintText,
     this.hintStyle,
+    this.labelText,
+    this.labelStyle,
     this.prefix,
     this.prefixConstraints,
     this.suffix,
     this.suffixConstraints,
     this.contentPadding,
     this.borderDecoration,
+    this.enabledBorder,
+    this.focusedBorder,
     this.fillColor,
     this.filled = true,
     this.validator,
     this.onChanged,
+    this.onFieldSubmitted,
+    this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
     this.inputFormatters,
     this.errorText,
@@ -58,18 +64,24 @@ class CustomTextFormField extends StatefulWidget {
   final int? minLines;
   final String? hintText;
   final TextStyle? hintStyle;
+  final String? labelText;
+  final TextStyle? labelStyle;
   final Widget? prefix;
   final BoxConstraints? prefixConstraints;
   final Widget? suffix;
   final BoxConstraints? suffixConstraints;
   final EdgeInsets? contentPadding;
   final InputBorder? borderDecoration;
+  final InputBorder? enabledBorder;
+  final InputBorder? focusedBorder;
   final Color? fillColor;
   final bool? filled;
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter>? inputFormatters;
   final FormFieldValidator<String>? validator;
   final Function(String)? onChanged;
+  final ValueChanged<String>? onFieldSubmitted;
+  final TextCapitalization textCapitalization;
   final String? errorText;
   final TextStyle? errorStyle;
   final String? initialText;
@@ -475,6 +487,8 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
         autofillHints: widget.autofillHints,
         autovalidateMode: AutovalidateMode.onUserInteraction,
         onChanged: widget.onChanged,
+        onFieldSubmitted: widget.onFieldSubmitted,
+        textCapitalization: widget.textCapitalization,
         scrollPadding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
@@ -505,6 +519,8 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
   );
 
   InputDecoration get decoration => InputDecoration(
+    labelText: widget.labelText,
+    labelStyle: widget.labelStyle,
     hintText: widget.hintText ?? '',
     hintStyle: widget.hintStyle ?? AppTextTheme().bodySmall,
     prefixIcon: widget.prefix,
@@ -527,6 +543,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
           ),
         ),
     enabledBorder:
+        widget.enabledBorder ??
         widget.borderDecoration ??
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -550,6 +567,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
       ),
     ),
     focusedBorder:
+        widget.focusedBorder ??
         widget.borderDecoration ??
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
