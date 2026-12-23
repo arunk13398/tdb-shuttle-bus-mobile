@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/core/ist.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
+import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 
 class BookingCard extends StatelessWidget {
   const BookingCard({
@@ -28,6 +30,8 @@ class BookingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final localeCode = Localizations.localeOf(context).languageCode;
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
@@ -41,8 +45,9 @@ class BookingCard extends StatelessWidget {
     final canCancel = !isCancelled && !isDeparted && !isCancelling;
 
     final tripDateIst = istCalendarDate(trip.departureUtc);
-    final dateText = formatIstShortDate(tripDateIst);
-    final timeText = formatIstTime12Hour(trip.departureUtc);
+    final dateText = formatIstShortDateLocalized(tripDateIst, localeCode);
+    final timeText = formatIstTimeLocalized(trip.departureUtc, localeCode);
+    final routeLabel = localizedRouteLabel(route, l10n);
 
     final Color accentColor;
     final Color statusBg;
@@ -53,17 +58,19 @@ class BookingCard extends StatelessWidget {
       accentColor = isDark ? colorScheme.error : _crimson;
       statusBg = isDark ? colorScheme.errorContainer : _crimsonBg;
       statusFg = isDark ? colorScheme.onErrorContainer : _crimson;
-      statusLabel = 'Cancelled';
+      statusLabel = l10n.cancelled;
     } else if (isDeparted) {
       accentColor = isDark ? colorScheme.outline : const Color(0xFF98A2B3);
       statusBg = isDark ? colorScheme.primaryContainer : _navyBg;
-      statusFg = isDark ? colorScheme.onPrimaryContainer : const Color(0xFF0B64D9);
-      statusLabel = 'Confirmed';
+      statusFg =
+          isDark ? colorScheme.onPrimaryContainer : const Color(0xFF0B64D9);
+      statusLabel = l10n.confirmed;
     } else {
       accentColor = isDark ? colorScheme.primary : const Color(0xFF0B64D9);
       statusBg = isDark ? colorScheme.primaryContainer : _navyBg;
-      statusFg = isDark ? colorScheme.onPrimaryContainer : const Color(0xFF0B64D9);
-      statusLabel = 'Confirmed';
+      statusFg =
+          isDark ? colorScheme.onPrimaryContainer : const Color(0xFF0B64D9);
+      statusLabel = l10n.confirmed;
     }
 
     final primaryText = isDark ? colorScheme.onSurface : _ink;
@@ -105,200 +112,209 @@ class BookingCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      booking.id,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: mutedText,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  booking.id,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: mutedText,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
                   ),
-                  if (isDeparted) ...[
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    if (isDeparted)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? colorScheme.surfaceContainerHighest
+                              : const Color(0xFFF2F4F7),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          l10n.departed,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: mutedText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     Container(
+                      key: ValueKey('booking-status-${booking.id}'),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
+                        horizontal: 10,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? colorScheme.surfaceContainerHighest
-                            : const Color(0xFFF2F4F7),
+                        color: statusBg,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'Departed',
+                        statusLabel,
                         style: textTheme.labelSmall?.copyWith(
-                          color: mutedText,
+                          color: statusFg,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
                   ],
-                  Container(
-                    key: ValueKey('booking-status-${booking.id}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              routeLabel,
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isCancelled ? mutedText : primaryText,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              booking.name,
+              style: textTheme.bodySmall?.copyWith(
+                color: mutedText,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _DashedLine(
+              color: isDark
+                  ? colorScheme.outlineVariant.withValues(alpha: 0.5)
+                  : _border,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 16,
+                      color: mutedText,
                     ),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      statusLabel,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: statusFg,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        '$dateText • $timeText ${l10n.istSuffix}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: primaryText,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                '${route.origin} → ${route.destination}',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isCancelled ? mutedText : primaryText,
+                  ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                booking.name,
-                style: textTheme.bodySmall?.copyWith(
-                  color: mutedText,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _DashedLine(
-                color: isDark
-                    ? colorScheme.outlineVariant.withValues(alpha: 0.5)
-                    : _border,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 16,
-                          color: mutedText,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            '$dateText • $timeText IST',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: primaryText,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark ? colorScheme.tertiaryContainer : _goldBg,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${booking.seats} ${booking.seats == 1 ? 'seat' : 'seats'}',
-                      style: textTheme.labelSmall?.copyWith(
-                        color:
-                            isDark ? colorScheme.onTertiaryContainer : _goldInk,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (isCancelled)
-                Text(
-                  'This booking has been cancelled.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: mutedText,
-                    fontStyle: FontStyle.italic,
-                  ),
-                )
-              else if (isDeparted)
                 Container(
-                  key: ValueKey('departed-reason-${booking.id}'),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                    horizontal: 8,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? colorScheme.surfaceContainerHighest
-                        : const Color(0xFFF2F4F7),
-                    borderRadius: BorderRadius.circular(10),
+                    color: isDark ? colorScheme.tertiaryContainer : _goldBg,
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 16,
-                        color: mutedText,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Trip has already departed and can no longer be cancelled.',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: mutedText,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    key: ValueKey('cancel-booking-${booking.id}'),
-                    onPressed: canCancel ? onCancelTap : null,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isDark ? colorScheme.error : _crimson,
-                      side: BorderSide(
-                        color: (isDark ? colorScheme.error : _crimson)
-                            .withValues(alpha: 0.55),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                  child: Text(
+                    l10n.seatCountBadge(booking.seats),
+                    style: textTheme.labelSmall?.copyWith(
+                      color:
+                          isDark ? colorScheme.onTertiaryContainer : _goldInk,
+                      fontWeight: FontWeight.w700,
                     ),
-                    icon: isCancelling
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.close_rounded, size: 16),
-                    label: const Text('Cancel Booking'),
                   ),
                 ),
-            ],
-          ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (isCancelled)
+              Text(
+                l10n.bookingHasBeenCancelled,
+                style: textTheme.bodySmall?.copyWith(
+                  color: mutedText,
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            else if (isDeparted)
+              Container(
+                key: ValueKey('departed-reason-${booking.id}'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? colorScheme.surfaceContainerHighest
+                      : const Color(0xFFF2F4F7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: mutedText,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.departedCancelReason,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: mutedText,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton.icon(
+                  key: ValueKey('cancel-booking-${booking.id}'),
+                  onPressed: canCancel ? onCancelTap : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: isDark ? colorScheme.error : _crimson,
+                    side: BorderSide(
+                      color: (isDark ? colorScheme.error : _crimson)
+                          .withValues(alpha: 0.55),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: isCancelling
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.close_rounded, size: 16),
+                  label: Text(l10n.cancelBooking),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
