@@ -49,7 +49,6 @@ class MockShuttleApi implements ShuttleApi {
   static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
   static const int _minNameLength = 2;
   static const int _minSeatsPerBooking = 1;
-  static const int _maxSeatsPerBooking = 6;
 
   final Random _random;
   final double failureRate;
@@ -103,7 +102,7 @@ class MockShuttleApi implements ShuttleApi {
   }
 
   void _validateSeats(int seats) {
-    if (seats < _minSeatsPerBooking || seats > _maxSeatsPerBooking) {
+    if (seats < _minSeatsPerBooking) {
       throw InvalidSeatsException(seats);
     }
   }

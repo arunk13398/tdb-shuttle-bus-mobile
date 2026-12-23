@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +64,6 @@ class BookingFormSheet extends StatefulWidget {
 
 class _BookingFormSheetState extends State<BookingFormSheet> {
   static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
-  static const int _maxSeatsPerBooking = 6;
 
   static const Color _gold = Color(0xFF0B64D9);
   static const Color _border = Color(0xFFD9DEE7);
@@ -80,8 +77,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
   final _phoneController = TextEditingController();
   int _seats = 1;
 
-  int get _maxAllowedSeats =>
-      math.min(_maxSeatsPerBooking, widget.trip.remainingSeats);
+  int get _maxAllowedSeats => widget.trip.remainingSeats;
 
   @override
   void dispose() {
