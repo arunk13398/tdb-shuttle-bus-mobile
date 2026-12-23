@@ -59,3 +59,51 @@ String formatIstDateKey(DateTime istDate) {
   final day = istDate.day.toString().padLeft(2, '0');
   return '$year-$month-$day';
 }
+
+const List<String> _shortWeekdays = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+const List<String> _shortMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Formats a UTC instant as an IST 12-hour clock label (e.g. `09:00 AM`).
+String formatIstTime12Hour(DateTime utc) {
+  final ist = utcToIst(utc);
+  final period = ist.hour >= 12 ? 'PM' : 'AM';
+  final hour12 = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
+  final hourText = hour12.toString().padLeft(2, '0');
+  final minuteText = ist.minute.toString().padLeft(2, '0');
+  return '$hourText:$minuteText $period';
+}
+
+/// Formats an IST calendar date as a short readable label (e.g. `Wed, 23 Dec`).
+String formatIstShortDate(DateTime istDate) {
+  final weekday = _shortWeekdays[istDate.weekday - 1];
+  final month = _shortMonths[istDate.month - 1];
+  return '$weekday, ${istDate.day} $month';
+}
+
+/// Returns the short weekday label (e.g. `Wed`) for an IST calendar date.
+String istWeekdayShort(DateTime istDate) => _shortWeekdays[istDate.weekday - 1];
+
+/// Returns the short month label (e.g. `Dec`) for an IST calendar date.
+String istMonthShort(DateTime istDate) => _shortMonths[istDate.month - 1];
