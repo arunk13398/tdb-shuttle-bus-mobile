@@ -246,7 +246,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       border: Border.all(color: cardBorder),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [

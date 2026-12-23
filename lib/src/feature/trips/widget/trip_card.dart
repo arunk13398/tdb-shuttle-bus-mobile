@@ -118,6 +118,149 @@ class TripCard extends StatelessWidget {
         ? (isDark ? colorScheme.onSurface : _black)
         : (isDark ? colorScheme.onSurfaceVariant : _slate);
     final secondaryText = isDark ? colorScheme.onSurfaceVariant : _slate;
+    final isLargeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
+
+    final timeBlock = Row(
+      mainAxisSize: isLargeText ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: iconBg,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            Icons.directions_bus_rounded,
+            size: 20,
+            color: iconFg,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                timeLabel,
+                style: textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 21,
+                  letterSpacing: -0.4,
+                  height: 1.15,
+                  color: primaryText,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.istDepartureBooked(bookedSeats),
+                style: textTheme.labelSmall?.copyWith(
+                  color: secondaryText,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final statusPill = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: statusBg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: statusDot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              statusLabel,
+              style: textTheme.labelSmall?.copyWith(
+                color: statusFg,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final progressBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: isDeparted ? 0.0 : availabilityRatio,
+            minHeight: 6,
+            backgroundColor:
+                isDark ? colorScheme.surfaceContainerHighest : _mutedTrack,
+            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          l10n.seatsAvailableOf(trip.remainingSeats, trip.capacity),
+          style: textTheme.bodySmall?.copyWith(
+            color: secondaryText,
+            fontWeight: FontWeight.w500,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+
+    final bookButton = Container(
+      constraints: const BoxConstraints(minHeight: 40),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 9,
+      ),
+      decoration: BoxDecoration(
+        color: isDark ? colorScheme.primary : _black,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: isLargeText ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              l10n.book,
+              textAlign: TextAlign.center,
+              style: textTheme.labelMedium?.copyWith(
+                color: isDark ? colorScheme.onPrimary : Colors.white,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Icon(
+            Icons.arrow_forward_rounded,
+            size: 14,
+            color: isDark ? colorScheme.onPrimary : const Color(0xFF60A5FA),
+          ),
+        ],
+      ),
+    );
 
     return Semantics(
       container: true,
@@ -161,95 +304,24 @@ class TripCard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: iconBg,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.directions_bus_rounded,
-                                  size: 20,
-                                  color: iconFg,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      timeLabel,
-                                      style: textTheme.headlineSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 22,
-                                        letterSpacing: -0.4,
-                                        color: primaryText,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      l10n.istDepartureBooked(bookedSeats),
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: secondaryText,
-                                        fontWeight: FontWeight.w500,
-                                        letterSpacing: 0.1,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusBg,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: statusDot,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    statusLabel,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: statusFg,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.1,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                      if (isLargeText) ...[
+                        timeBlock,
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: statusPill,
+                        ),
+                      ] else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: timeBlock),
+                            const SizedBox(width: 10),
+                            statusPill,
+                          ],
+                        ),
                       const SizedBox(height: 14),
                       Divider(
                         height: 1,
@@ -259,90 +331,23 @@ class TripCard extends StatelessWidget {
                             : _divider,
                       ),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 10,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 160,
-                              maxWidth: 260,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(99),
-                                  child: LinearProgressIndicator(
-                                    value:
-                                        isDeparted ? 0.0 : availabilityRatio,
-                                    minHeight: 6,
-                                    backgroundColor: isDark
-                                        ? colorScheme.surfaceContainerHighest
-                                        : _mutedTrack,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      barColor,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  l10n.seatsAvailableOf(
-                                    trip.remainingSeats,
-                                    trip.capacity,
-                                  ),
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: secondaryText,
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (isBookable)
-                            Container(
-                              constraints: const BoxConstraints(
-                                minHeight: 40,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 9,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark ? colorScheme.primary : _black,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      l10n.book,
-                                      style: textTheme.labelMedium?.copyWith(
-                                        color: isDark
-                                            ? colorScheme.onPrimary
-                                            : Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 14,
-                                    color: isDark
-                                        ? colorScheme.onPrimary
-                                        : const Color(0xFF60A5FA),
-                                  ),
-                                ],
-                              ),
-                            ),
+                      if (isLargeText) ...[
+                        progressBlock,
+                        if (isBookable) ...[
+                          const SizedBox(height: 12),
+                          bookButton,
                         ],
-                      ),
+                      ] else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: progressBlock),
+                            if (isBookable) ...[
+                              const SizedBox(width: 16),
+                              bookButton,
+                            ],
+                          ],
+                        ),
                     ],
                   ),
                 ),
