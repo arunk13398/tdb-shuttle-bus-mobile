@@ -1,0 +1,346 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shuttle_bus/api/api_exception.dart';
+import 'package:shuttle_bus/api/models.dart';
+import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/core/ist.dart';
+
+import '../bloc/booking_bloc.dart';
+
+/// Displays the booking form bottom sheet for [trip] on [route].
+///
+/// Returns the created [Booking] on success, or `null` if dismissed.
+Future<Booking?> showBookingFormSheet({
+  required BuildContext context,
+  required ShuttleRoute route,
+  required Trip trip,
+  VoidCallback? onStaleAvailability,
+}) {
+  final api = context.read<ShuttleApi>();
+  return showModalBottomSheet<Booking>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => BlocProvider<BookingBloc>(
+      create: (_) => BookingBloc(api),
+      child: BookingFormSheet(
+        route: route,
+        trip: trip,
+        onStaleAvailability: onStaleAvailability,
+      ),
+    ),
+  );
+}
+
+class BookingFormSheet extends StatefulWidget {
+  const BookingFormSheet({
+    super.key,
+    required this.route,
+    required this.trip,
+    this.onStaleAvailability,
+  });
+
+  final ShuttleRoute route;
+  final Trip trip;
+  final VoidCallback? onStaleAvailability;
+
+  @override
+  State<BookingFormSheet> createState() => _BookingFormSheetState();
+}
+
+class _BookingFormSheetState extends State<BookingFormSheet> {
+  static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
+  static const int _maxSeatsPerBooking = 6;
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  int _seats = 1;
+
+  int get _maxAllowedSeats =>
+      math.min(_maxSeatsPerBooking, widget.trip.remainingSeats);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _decrementSeats() {
+    if (_seats <= 1) return;
+    setState(() => _seats--);
+  }
+
+  void _incrementSeats() {
+    if (_seats >= _maxAllowedSeats) return;
+    setState(() => _seats++);
+  }
+
+  void _submit() {
+    final formState = _formKey.currentState;
+    if (formState == null || !formState.validate()) return;
+    if (_seats < 1 || _seats > _maxAllowedSeats) return;
+
+    final request = BookingRequest(
+      tripId: widget.trip.id,
+      name: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+      seats: _seats,
+    );
+    context.read<BookingBloc>().add(SubmitBooking(request));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final tripDateIst = istCalendarDate(widget.trip.departureUtc);
+
+    return BlocConsumer<BookingBloc, BookingState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, state) {
+        if (state.status == BookingFormStatus.success && state.booking != null) {
+          Navigator.of(context).pop(state.booking);
+        }
+      },
+      builder: (context, state) {
+        final isSubmitting = state.status == BookingFormStatus.submitting;
+        final error = state.error;
+        final isStaleError = error is NotEnoughSeatsException ||
+            error is TripDepartedException;
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            20 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Book Shuttle Seats',
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colorScheme.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${widget.route.origin} → ${widget.route.destination}',
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${formatIstShortDate(tripDateIst)} • '
+                          '${formatIstTime12Hour(widget.trip.departureUtc)} IST • '
+                          '${widget.trip.remainingSeats} '
+                          '${widget.trip.remainingSeats == 1 ? 'seat' : 'seats'} left',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const ValueKey('booking-name-field'),
+                    controller: _nameController,
+                    enabled: !isSubmitting,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name',
+                      hintText: 'Enter pilgrim name',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                    validator: (value) {
+                      final trimmed = value?.trim() ?? '';
+                      if (trimmed.length < 2) {
+                        return 'Enter at least 2 characters.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const ValueKey('booking-phone-field'),
+                    controller: _phoneController,
+                    enabled: !isSubmitting,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(10),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Mobile Number',
+                      hintText: '10-digit number starting with 6-9',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (value) {
+                      final trimmed = value?.trim() ?? '';
+                      if (!_phonePattern.hasMatch(trimmed)) {
+                        return 'Enter a valid 10-digit mobile number starting with 6-9.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Seats',
+                              style: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              'Max $_maxAllowedSeats '
+                              '${_maxAllowedSeats == 1 ? 'seat' : 'seats'} for this trip',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: colorScheme.outlineVariant),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const ValueKey('seats-decrement'),
+                              tooltip: 'Decrease seats',
+                              onPressed: isSubmitting || _seats <= 1
+                                  ? null
+                                  : _decrementSeats,
+                              icon: const Icon(Icons.remove_rounded),
+                            ),
+                            SizedBox(
+                              width: 32,
+                              child: Text(
+                                '$_seats',
+                                key: const ValueKey('seats-count'),
+                                textAlign: TextAlign.center,
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('seats-increment'),
+                              tooltip: 'Increase seats',
+                              onPressed:
+                                  isSubmitting || _seats >= _maxAllowedSeats
+                                      ? null
+                                      : _incrementSeats,
+                              icon: const Icon(Icons.add_rounded),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (state.status == BookingFormStatus.failure &&
+                      error != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            error.message,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onErrorContainer,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                key: const ValueKey('booking-retry-button'),
+                                onPressed: isSubmitting ? null : _submit,
+                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                label: const Text('Retry'),
+                              ),
+                              if (isStaleError &&
+                                  widget.onStaleAvailability != null)
+                                TextButton(
+                                  onPressed: () {
+                                    widget.onStaleAvailability!();
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: const Text('Refresh trips'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const ValueKey('confirm-booking-button'),
+                    onPressed: isSubmitting ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            'Confirm Booking ($_seats '
+                            '${_seats == 1 ? 'seat' : 'seats'})',
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
