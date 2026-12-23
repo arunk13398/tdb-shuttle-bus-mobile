@@ -12,13 +12,24 @@ class MockShuttleApi implements ShuttleApi {
   MockShuttleApi({
     Random? random,
     this.failureRate = 0.2,
+    double? postSaveFailureRate,
     this.minDelay = const Duration(milliseconds: 200),
     this.maxDelay = const Duration(milliseconds: 1500),
     DateTime Function()? clock,
   })  : _random = random ?? Random(),
-        _clock = clock ?? _defaultClock {
+        _clock = clock ?? _defaultClock,
+        postSaveFailureRate =
+            postSaveFailureRate ?? (failureRate == 0 ? 0.0 : 0.1) {
     if (failureRate < 0.0 || failureRate > 1.0) {
       throw RangeError.range(failureRate, 0, 1, 'failureRate');
+    }
+    if (this.postSaveFailureRate < 0.0 || this.postSaveFailureRate > 1.0) {
+      throw RangeError.range(
+        this.postSaveFailureRate,
+        0,
+        1,
+        'postSaveFailureRate',
+      );
     }
     if (minDelay.isNegative) {
       throw ArgumentError.value(minDelay, 'minDelay', 'Must be non-negative.');
@@ -42,6 +53,13 @@ class MockShuttleApi implements ShuttleApi {
 
   final Random _random;
   final double failureRate;
+
+  /// Probability that `createBooking` throws [NetworkException] *after* saving
+  /// the booking (simulating a dropped response).
+  ///
+  /// Defaults to `0.1` when [failureRate] > 0, and `0.0` when [failureRate] == 0
+  /// so deterministic tests remain predictable unless explicitly enabled.
+  final double postSaveFailureRate;
   final Duration minDelay;
   final Duration maxDelay;
   final DateTime Function() _clock;
@@ -49,6 +67,7 @@ class MockShuttleApi implements ShuttleApi {
   late final Map<String, ShuttleRoute> _routes;
   late final Map<String, Trip> _trips;
   final Map<String, Booking> _bookings = {};
+  final Map<String, Booking> _bookingsByRequestId = {};
   final List<String> _bookingOrder = [];
   int _nextBookingNumber = 1;
 
@@ -119,8 +138,17 @@ class MockShuttleApi implements ShuttleApi {
   Future<Booking> createBooking(BookingRequest request) async {
     await _simulateNetwork();
 
-    // Everything from here through updating _trips and _bookings is strictly
-    // synchronous (no awaits) so concurrent calls cannot oversell.
+    // Everything from here through updating _trips, _bookings, and
+    // _bookingsByRequestId is strictly synchronous (no awaits) so concurrent
+    // calls cannot oversell or create duplicate idempotent bookings.
+    final requestKey = request.requestId?.trim();
+    if (requestKey != null && requestKey.isNotEmpty) {
+      final existing = _bookingsByRequestId[requestKey];
+      if (existing != null) {
+        return existing;
+      }
+    }
+
     final name = _validateName(request.name);
     final phone = _validatePhone(request.phone);
     _validateSeats(request.seats);
@@ -162,6 +190,18 @@ class MockShuttleApi implements ShuttleApi {
 
     _bookings[id] = booking;
     _bookingOrder.add(id);
+    if (requestKey != null && requestKey.isNotEmpty) {
+      _bookingsByRequestId[requestKey] = booking;
+    }
+
+    // Simulate a lost response *after* the booking has already been saved.
+    // A retry with the same requestId will return the stored booking above.
+    if (postSaveFailureRate > 0 && _random.nextDouble() < postSaveFailureRate) {
+      throw const NetworkException(
+        'Connection lost after saving booking. Please retry safely.',
+      );
+    }
+
     return booking;
   }
 

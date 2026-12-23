@@ -544,5 +544,81 @@ void main() {
       expect(details.single.booking.status, BookingStatus.confirmed);
       expect(details.single.trip.remainingSeats, 7);
     });
+
+    test('repeated requestId returns original booking without double-charging',
+        () async {
+      final api = createApi();
+      final trips = await api.getTrips('NLK-PMB', defaultTodayIst);
+      final trip = trips.firstWhere((t) => t.remainingSeats == 10);
+
+      final request = BookingRequest(
+        tripId: trip.id,
+        name: 'Idempotent Pilgrim',
+        phone: '9876543210',
+        seats: 3,
+        requestId: 'req-same-001',
+      );
+
+      final first = await api.createBooking(request);
+      final second = await api.createBooking(request);
+
+      expect(second, equals(first));
+      expect(await api.getBookings('9876543210'), hasLength(1));
+      expect(
+        (await api.getTrips('NLK-PMB', defaultTodayIst))
+            .firstWhere((t) => t.id == trip.id)
+            .remainingSeats,
+        7,
+      );
+    });
+
+    test('lost response after save does not duplicate booking on retry',
+        () async {
+      final rng = _ScriptedRandom(0.99);
+      // Pre-save failure rate 0; post-save failure rate 0.5 (controlled by rng).
+      final api = MockShuttleApi(
+        random: rng,
+        failureRate: 0,
+        postSaveFailureRate: 0.5,
+        minDelay: Duration.zero,
+        maxDelay: Duration.zero,
+        clock: () => defaultNowUtc,
+      );
+
+      final trips = await api.getTrips('NLK-PMB', defaultTodayIst);
+      final trip = trips.firstWhere((t) => t.remainingSeats == 10);
+
+      final request = BookingRequest(
+        tripId: trip.id,
+        name: 'Lost Response Pilgrim',
+        phone: '9876543210',
+        seats: 3,
+        requestId: 'req-lost-001',
+      );
+
+      // Force post-save NetworkException (booking IS saved, response lost).
+      rng.setNextDouble(0.0);
+      await expectLater(
+        () => api.createBooking(request),
+        throwsA(isA<NetworkException>()),
+      );
+
+      // Verify booking WAS saved on the server and seats decremented once.
+      rng.setNextDouble(0.99);
+      final savedBeforeRetry = await api.getBookings('9876543210');
+      expect(savedBeforeRetry, hasLength(1));
+      expect(savedBeforeRetry.single.trip.remainingSeats, 7);
+
+      // Retry with the exact same requestId -> returns original booking!
+      final retried = await api.createBooking(request);
+      expect(retried, equals(savedBeforeRetry.single.booking));
+      expect(await api.getBookings('9876543210'), hasLength(1));
+      expect(
+        (await api.getTrips('NLK-PMB', defaultTodayIst))
+            .firstWhere((t) => t.id == trip.id)
+            .remainingSeats,
+        7,
+      );
+    });
   });
 }

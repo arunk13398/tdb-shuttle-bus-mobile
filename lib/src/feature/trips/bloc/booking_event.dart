@@ -15,3 +15,12 @@ final class SubmitBooking extends BookingEvent {
   @override
   List<Object?> get props => [request];
 }
+
+/// Signals that the pilgrim modified name, phone, or seats after an attempt.
+///
+/// If the previous attempt failed with an ambiguous [NetworkException], the
+/// next submit first checks whether that earlier attempt reached the server
+/// before rotating to a new `requestId`.
+final class BookingFormEdited extends BookingEvent {
+  const BookingFormEdited();
+}
