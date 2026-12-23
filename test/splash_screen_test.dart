@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/main_bloc_provider.dart';
 import 'package:shuttle_bus/src/core/flavors/build_config.dart';
 import 'package:shuttle_bus/src/core/flavors/environment.dart';
@@ -18,15 +18,10 @@ Widget _buildRouterApp() {
     child: MaterialApp.router(
       routerConfig: router,
       localizationsDelegates: const [
+        ...AppLocalizations.localizationsDelegates,
         AppLocalizationDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en', 'US'),
-        Locale('es', 'US'),
-      ],
+      supportedLocales: AppLocalizations.supportedLocales,
     ),
   );
 }

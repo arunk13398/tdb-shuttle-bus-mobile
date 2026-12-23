@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/booking_bloc.dart';
 import 'package:shuttle_bus/src/feature/trips/widget/booking_form_sheet.dart';
 
@@ -290,6 +291,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: BlocProvider<BookingBloc>(
               create: (_) => BookingBloc(api),
@@ -354,6 +357,8 @@ void main() {
       Booking? poppedBooking;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(
