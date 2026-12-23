@@ -237,17 +237,45 @@ class _TripListScreenState extends State<TripListScreen> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final textScaler = MediaQuery.textScalerOf(context);
-    final toolbarHeight = math.max(64.0, textScaler.scale(22) + 36);
+    final isLargeText = textScaler.scale(14) >= 20;
+    final toolbarHeight = isLargeText
+        ? math.max(68.0, textScaler.scale(22) + 38)
+        : 72.0;
 
     final canvasColor = isDark ? colorScheme.surface : _ClassicPalette.ivory;
     final headerBg =
         isDark ? colorScheme.surfaceContainerLow : _ClassicPalette.navy;
     final headerFg = isDark ? colorScheme.onSurface : Colors.white;
+    final headerSubFg = isDark
+        ? colorScheme.onSurfaceVariant
+        : const Color(0xFFA8B9D0);
     final panelBg = isDark ? colorScheme.surfaceContainerLow : Colors.white;
     final borderColor =
         isDark ? colorScheme.outlineVariant : _ClassicPalette.border;
     final mutedText =
         isDark ? colorScheme.onSurfaceVariant : _ClassicPalette.stone;
+
+    Widget headerActionIcon({
+      required Widget child,
+      required bool isDark,
+      bool enabled = true,
+    }) {
+      return Container(
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: (isDark ? colorScheme.onSurface : Colors.white)
+              .withValues(alpha: enabled ? 0.08 : 0.03),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: (isDark ? colorScheme.onSurface : Colors.white)
+                .withValues(alpha: enabled ? 0.14 : 0.06),
+          ),
+        ),
+        child: child,
+      );
+    }
 
     return BlocBuilder<TripListBloc, TripListState>(
       builder: (context, state) {
@@ -271,6 +299,21 @@ class _TripListScreenState extends State<TripListScreen> {
               backgroundColor: headerBg,
               foregroundColor: headerFg,
               centerTitle: false,
+              titleSpacing: state.canGoBack ? 0 : 16,
+              flexibleSpace: isDark
+                  ? null
+                  : const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF0E1116),
+                            Color(0xFF141E30),
+                          ],
+                        ),
+                      ),
+                    ),
               leading: state.canGoBack
                   ? IconButton(
                       key: const ValueKey('trip-list-back-button'),
@@ -285,21 +328,80 @@ class _TripListScreenState extends State<TripListScreen> {
                       icon: const Icon(Icons.arrow_back_rounded),
                     )
                   : null,
-              title: Text(
-                l10n.appTitle,
-                softWrap: true,
-                style: textTheme.titleLarge?.copyWith(
-                  color: headerFg,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                ),
-              ),
+              title: isLargeText
+                  ? Text(
+                      l10n.appTitle,
+                      softWrap: true,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: headerFg,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        if (!state.canGoBack) ...[
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0B64D9)
+                                  .withValues(alpha: 0.24),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFF3B82F6)
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.directions_bus_rounded,
+                              size: 18,
+                              color: isDark ? colorScheme.primary : Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.appTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: headerFg,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                  letterSpacing: 0.1,
+                                  height: 1.15,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                l10n.appSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: headerSubFg,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
               actions: [
                 Semantics(
                   button: true,
                   label: l10n.switchLanguageLabel,
                   child: IconButton(
                     key: const ValueKey('toggle-language-button'),
+                    padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 48,
                       minHeight: 48,
@@ -308,23 +410,16 @@ class _TripListScreenState extends State<TripListScreen> {
                     onPressed: () =>
                         context.read<LocaleBloc>().add(const ToggleLocale()),
                     icon: ExcludeSemantics(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: headerFg.withValues(alpha: 0.45),
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                      child: headerActionIcon(
+                        isDark: isDark,
                         child: Text(
                           l10n.languageButtonText,
                           textScaler: TextScaler.noScaling,
                           style: textTheme.labelMedium?.copyWith(
                             color: headerFg,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
+                            height: 1.0,
                           ),
                         ),
                       ),
@@ -333,6 +428,7 @@ class _TripListScreenState extends State<TripListScreen> {
                 ),
                 IconButton(
                   key: const ValueKey('copy-deep-link-button'),
+                  padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -341,20 +437,32 @@ class _TripListScreenState extends State<TripListScreen> {
                   onPressed: state.selectedRouteId == null
                       ? null
                       : () => _copyDeepLink(context, state),
-                  icon: const Icon(Icons.link_rounded),
+                  icon: headerActionIcon(
+                    isDark: isDark,
+                    enabled: state.selectedRouteId != null,
+                    child: const Icon(Icons.link_rounded, size: 18),
+                  ),
                 ),
                 IconButton(
                   key: const ValueKey('open-bookings-button'),
+                  padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
                   ),
                   tooltip: l10n.myBookings,
                   onPressed: () => _openMyBookings(context),
-                  icon: const Icon(Icons.confirmation_number_outlined),
+                  icon: headerActionIcon(
+                    isDark: isDark,
+                    child: const Icon(
+                      Icons.confirmation_number_outlined,
+                      size: 18,
+                    ),
+                  ),
                 ),
                 IconButton(
                   key: const ValueKey('open-date-picker-button'),
+                  padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -363,16 +471,26 @@ class _TripListScreenState extends State<TripListScreen> {
                   onPressed: state.availableDates.isEmpty
                       ? null
                       : () => _openDatePicker(context, state),
-                  icon: const Icon(Icons.calendar_month_outlined),
+                  icon: headerActionIcon(
+                    isDark: isDark,
+                    enabled: state.availableDates.isNotEmpty,
+                    child: const Icon(Icons.calendar_month_outlined, size: 18),
+                  ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
               ],
               bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(2),
+                preferredSize: const Size.fromHeight(3),
                 child: Container(
-                  height: 2,
-                  color: _ClassicPalette.gold.withValues(
-                    alpha: isDark ? 0.5 : 0.85,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        _ClassicPalette.gold.withValues(alpha: isDark ? 0.5 : 0.8),
+                        const Color(0xFF3B82F6),
+                        _ClassicPalette.gold.withValues(alpha: isDark ? 0.5 : 0.8),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -536,19 +654,20 @@ class _TripListScreenState extends State<TripListScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                            child: Text(
-                              l10n.appSubtitle,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: mutedText,
-                                letterSpacing: 0.4,
+                          if (isLargeText)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                              child: Text(
+                                l10n.appSubtitle,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: mutedText,
+                                  letterSpacing: 0.4,
+                                ),
                               ),
                             ),
-                          ),
                           if (hasRoutes) ...[
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                               child: Text(
                                 l10n.selectRoute,
                                 style: textTheme.labelSmall?.copyWith(
