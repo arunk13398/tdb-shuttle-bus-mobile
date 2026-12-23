@@ -6,29 +6,41 @@ import '../feature/Login/login_screen.dart';
 import '../feature/settings/settings_screen.dart';
 import '../feature/splash/splash_screen.dart';
 import '../feature/trips/trip_list_screen.dart';
+import 'deep_link_parser.dart';
 import 'route_path.dart';
 
 class AppRouter {
-  static GoRouter returnRouter() {
+  static GoRouter returnRouter({String? initialLocation}) {
+    final resolvedInitial = initialLocation == null
+        ? '/${RoutePath.trips}'
+        : (resolveDeepLinkRedirect(Uri.parse(initialLocation)) ??
+            initialLocation);
+
     final GoRouter router = GoRouter(
       observers: [GoRouterObserver()],
       debugLogDiagnostics: kDebugMode,
       onException: (context, state, router) {},
-      overridePlatformDefaultLocation: true,
+      overridePlatformDefaultLocation: false,
       restorationScopeId: 'Shuttle Bus',
       requestFocus: true,
-      redirectLimit: 1,
+      redirectLimit: 5,
       navigatorKey: NavigatorService.navigatorKey,
-      initialLocation: '/${RoutePath.trips}',
+      initialLocation: resolvedInitial,
+      redirect: (context, state) => resolveDeepLinkRedirect(state.uri),
       routes: [
         GoRoute(
           name: RoutePath.trips,
           path: '/${RoutePath.trips}',
           pageBuilder: (context, state) {
+            final routeParam = state.uri.queryParameters['route'];
+            final dateParam = state.uri.queryParameters['date'];
             return buildPageWithDefaultTransition<void>(
               context: context,
               state: state,
-              child: const TripListScreen(),
+              child: TripListScreen(
+                deepLinkRoute: routeParam,
+                deepLinkDate: dateParam,
+              ),
             );
           },
         ),

@@ -7,8 +7,71 @@ import 'bloc/trip_list_bloc.dart';
 import 'widget/booking_form_sheet.dart';
 import 'widget/trip_card.dart';
 
-class TripListScreen extends StatelessWidget {
-  const TripListScreen({super.key});
+class TripListScreen extends StatefulWidget {
+  const TripListScreen({
+    super.key,
+    this.deepLinkRoute,
+    this.deepLinkDate,
+  });
+
+  final String? deepLinkRoute;
+  final String? deepLinkDate;
+
+  @override
+  State<TripListScreen> createState() => _TripListScreenState();
+}
+
+class _TripListScreenState extends State<TripListScreen> {
+  String? _lastAppliedDeepLinkKey;
+
+  bool get _hasDeepLinkParams =>
+      (widget.deepLinkRoute != null &&
+          widget.deepLinkRoute!.trim().isNotEmpty) ||
+      (widget.deepLinkDate != null && widget.deepLinkDate!.trim().isNotEmpty);
+
+  String? get _deepLinkKey => _hasDeepLinkParams
+      ? '${widget.deepLinkRoute ?? ''}|${widget.deepLinkDate ?? ''}'
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncInitialOrDeepLink();
+  }
+
+  @override
+  void didUpdateWidget(covariant TripListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextKey = _deepLinkKey;
+    if (nextKey != null && nextKey != _lastAppliedDeepLinkKey) {
+      _lastAppliedDeepLinkKey = nextKey;
+      context.read<TripListBloc>().add(
+            ApplyDeepLink(
+              routeParam: widget.deepLinkRoute,
+              dateParam: widget.deepLinkDate,
+            ),
+          );
+    }
+  }
+
+  void _syncInitialOrDeepLink() {
+    final bloc = context.read<TripListBloc>();
+    final nextKey = _deepLinkKey;
+    if (nextKey != null) {
+      _lastAppliedDeepLinkKey = nextKey;
+      bloc.add(
+        ApplyDeepLink(
+          routeParam: widget.deepLinkRoute,
+          dateParam: widget.deepLinkDate,
+        ),
+      );
+      return;
+    }
+
+    if (bloc.state.status == TripListStatus.initial) {
+      bloc.add(const InitializeTripList());
+    }
+  }
 
   Future<void> _openDatePicker(
     BuildContext context,
@@ -75,148 +138,207 @@ class TripListScreen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Shuttle Bus'),
-        actions: [
-          BlocBuilder<TripListBloc, TripListState>(
-            buildWhen: (previous, current) =>
-                previous.availableDates != current.availableDates ||
-                previous.selectedDateIst != current.selectedDateIst,
-            builder: (context, state) {
-              return IconButton(
-                key: const ValueKey('open-date-picker-button'),
-                tooltip: 'Pick date',
-                onPressed: state.availableDates.isEmpty
-                    ? null
-                    : () => _openDatePicker(context, state),
-                icon: const Icon(Icons.calendar_month_outlined),
-              );
-            },
-          ),
-        ],
-      ),
-      body: BlocBuilder<TripListBloc, TripListState>(
-        builder: (context, state) {
-          final hasRoutes = state.routes.isNotEmpty;
+    return BlocBuilder<TripListBloc, TripListState>(
+      builder: (context, state) {
+        final hasRoutes = state.routes.isNotEmpty;
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (hasRoutes) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(
-                    'Route',
-                    style: textTheme.labelLarge?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 48,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: state.routes.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final route = state.routes[index];
-                      final isSelected = route.id == state.selectedRouteId;
-                      return ChoiceChip(
-                        key: ValueKey('route-chip-${route.id}'),
-                        label: Text('${route.origin} → ${route.destination}'),
-                        selected: isSelected,
-                        onSelected: (_) => context
-                            .read<TripListBloc>()
-                            .add(SelectRoute(route.id)),
-                      );
-                    },
-                  ),
+        return PopScope(
+          canPop: !state.canGoBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && state.canGoBack) {
+              context.read<TripListBloc>().add(
+                    const RestorePreviousSelection(),
+                  );
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Shuttle Bus'),
+              leading: state.canGoBack
+                  ? IconButton(
+                      key: const ValueKey('trip-list-back-button'),
+                      tooltip: 'Previous selection',
+                      onPressed: () => context
+                          .read<TripListBloc>()
+                          .add(const RestorePreviousSelection()),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    )
+                  : null,
+              actions: [
+                IconButton(
+                  key: const ValueKey('open-date-picker-button'),
+                  tooltip: 'Pick date',
+                  onPressed: state.availableDates.isEmpty
+                      ? null
+                      : () => _openDatePicker(context, state),
+                  icon: const Icon(Icons.calendar_month_outlined),
                 ),
               ],
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Date (IST)',
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.noticeMessage != null)
+                  Container(
+                    key: const ValueKey('deep-link-notice-banner'),
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 20,
+                          color: colorScheme.onTertiaryContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.noticeMessage!,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onTertiaryContainer,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('dismiss-notice-button'),
+                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Dismiss message',
+                          onPressed: () => context
+                              .read<TripListBloc>()
+                              .add(const DismissNotice()),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: colorScheme.onTertiaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (hasRoutes) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      'Route',
                       style: textTheme.labelLarge?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(
-                      formatIstShortDate(state.selectedDateIst),
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: state.routes.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final route = state.routes[index];
+                        final isSelected = route.id == state.selectedRouteId;
+                        return ChoiceChip(
+                          key: ValueKey('route-chip-${route.id}'),
+                          label: Text('${route.origin} → ${route.destination}'),
+                          selected: isSelected,
+                          onSelected: (_) => context
+                              .read<TripListBloc>()
+                              .add(SelectRoute(route.id)),
+                        );
+                      },
                     ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 68,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: state.availableDates.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final date = state.availableDates[index];
-                    final isSelected =
-                        isSameCalendarDate(date, state.selectedDateIst);
-                    final labelTop = index == 0 ? 'Today' : istWeekdayShort(date);
-                    return ChoiceChip(
-                      key: ValueKey('date-chip-${formatIstDateKey(date)}'),
-                      selected: isSelected,
-                      showCheckmark: false,
-                      label: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            labelTop,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: isSelected
-                                  ? colorScheme.onSecondaryContainer
-                                  : colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Text(
-                            '${date.day} ${istMonthShort(date)}',
-                            style: textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                  ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Date (IST)',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      onSelected: (_) =>
-                          context.read<TripListBloc>().add(SelectDate(date)),
-                    );
-                  },
+                      Text(
+                        formatIstShortDate(state.selectedDateIst),
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              Expanded(
-                child: _TripListBody(
-                  state: state,
-                  onRetry: () =>
-                      context.read<TripListBloc>().add(const RetryLoadTrips()),
-                  onRefresh: () async {
-                    context.read<TripListBloc>().add(const RefreshTrips());
-                  },
-                  onTripSelected: (route, trip) =>
-                      _onTripSelected(context, route, trip),
+                SizedBox(
+                  height: 68,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: state.availableDates.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final date = state.availableDates[index];
+                      final isSelected =
+                          isSameCalendarDate(date, state.selectedDateIst);
+                      final labelTop =
+                          index == 0 ? 'Today' : istWeekdayShort(date);
+                      return ChoiceChip(
+                        key: ValueKey('date-chip-${formatIstDateKey(date)}'),
+                        selected: isSelected,
+                        showCheckmark: false,
+                        label: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              labelTop,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: isSelected
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '${date.day} ${istMonthShort(date)}',
+                              style: textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        onSelected: (_) =>
+                            context.read<TripListBloc>().add(SelectDate(date)),
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                Expanded(
+                  child: _TripListBody(
+                    state: state,
+                    onRetry: () => context
+                        .read<TripListBloc>()
+                        .add(const RetryLoadTrips()),
+                    onRefresh: () async {
+                      context.read<TripListBloc>().add(const RefreshTrips());
+                    },
+                    onTripSelected: (route, trip) =>
+                        _onTripSelected(context, route, trip),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
