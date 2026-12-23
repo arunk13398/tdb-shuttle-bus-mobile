@@ -8,6 +8,19 @@ enum TripListStatus {
   error,
 }
 
+class TripSelection extends Equatable {
+  const TripSelection({
+    required this.routeId,
+    required this.dateIst,
+  });
+
+  final String routeId;
+  final DateTime dateIst;
+
+  @override
+  List<Object?> get props => [routeId, dateIst];
+}
+
 class TripListState extends Equatable {
   const TripListState({
     required this.status,
@@ -18,6 +31,8 @@ class TripListState extends Equatable {
     required this.nowUtc,
     this.selectedRouteId,
     this.errorMessage,
+    this.noticeMessage,
+    this.selectionHistory = const [],
   });
 
   factory TripListState.initial({required DateTime nowUtc}) {
@@ -48,6 +63,10 @@ class TripListState extends Equatable {
   final DateTime nowUtc;
   final String? selectedRouteId;
   final String? errorMessage;
+  final String? noticeMessage;
+  final List<TripSelection> selectionHistory;
+
+  bool get canGoBack => selectionHistory.isNotEmpty;
 
   ShuttleRoute? get selectedRoute {
     final id = selectedRouteId;
@@ -68,6 +87,9 @@ class TripListState extends Equatable {
     String? selectedRouteId,
     String? errorMessage,
     bool clearError = false,
+    String? noticeMessage,
+    bool clearNotice = false,
+    List<TripSelection>? selectionHistory,
   }) {
     return TripListState(
       status: status ?? this.status,
@@ -78,6 +100,8 @@ class TripListState extends Equatable {
       nowUtc: nowUtc ?? this.nowUtc,
       selectedRouteId: selectedRouteId ?? this.selectedRouteId,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      noticeMessage: clearNotice ? null : (noticeMessage ?? this.noticeMessage),
+      selectionHistory: selectionHistory ?? this.selectionHistory,
     );
   }
 
@@ -91,5 +115,7 @@ class TripListState extends Equatable {
         nowUtc,
         selectedRouteId,
         errorMessage,
+        noticeMessage,
+        selectionHistory,
       ];
 }
