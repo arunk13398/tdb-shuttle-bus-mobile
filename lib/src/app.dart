@@ -46,7 +46,7 @@ class _MyAppState extends State<MyApp> {
             GlobalCupertinoLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
           ],
-          localeOverride: activeLocale,
+          localeOverride: const Locale('en'),
           mode: FeedbackMode.navigate,
           pixelRatio: 1,
           child: MaterialApp.router(
