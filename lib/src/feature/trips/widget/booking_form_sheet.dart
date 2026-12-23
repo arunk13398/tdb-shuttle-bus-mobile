@@ -1,14 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/core/ist.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
+import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
+import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
+import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 import '../bloc/booking_bloc.dart';
+import '../repo/trips_repo.dart';
 
 /// Displays the booking form bottom sheet for [trip] on [route].
 ///
@@ -19,7 +21,7 @@ Future<Booking?> showBookingFormSheet({
   required Trip trip,
   VoidCallback? onStaleAvailability,
 }) {
-  final api = context.read<ShuttleApi>();
+  final repo = context.read<TripsRepo>();
   final isDark = Theme.of(context).brightness == Brightness.dark;
 
   return showModalBottomSheet<Booking>(
@@ -34,7 +36,7 @@ Future<Booking?> showBookingFormSheet({
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => BlocProvider<BookingBloc>(
-      create: (_) => BookingBloc(api),
+      create: (_) => BookingBloc(repo),
       child: BookingFormSheet(
         route: route,
         trip: trip,
@@ -62,7 +64,6 @@ class BookingFormSheet extends StatefulWidget {
 
 class _BookingFormSheetState extends State<BookingFormSheet> {
   static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
-  static const int _maxSeatsPerBooking = 6;
 
   static const Color _gold = Color(0xFF0B64D9);
   static const Color _border = Color(0xFFD9DEE7);
@@ -76,8 +77,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
   final _phoneController = TextEditingController();
   int _seats = 1;
 
-  int get _maxAllowedSeats =>
-      math.min(_maxSeatsPerBooking, widget.trip.remainingSeats);
+  int get _maxAllowedSeats => widget.trip.remainingSeats;
 
   @override
   void dispose() {
@@ -120,57 +120,21 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     bloc.add(SubmitBooking(request));
   }
 
-  InputDecoration _inputDecoration({
-    required BuildContext context,
-    required bool isDark,
-    required String label,
-    required String hint,
-    required IconData icon,
+  OutlineInputBorder _outlineBorder({
+    required Color color,
+    double width = 1,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final borderColor = isDark ? colorScheme.outlineVariant : _border;
-    final focusColor = isDark ? colorScheme.primary : _gold;
-
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      filled: true,
-      fillColor: isDark ? colorScheme.surface : Colors.white,
-      prefixIcon: Icon(
-        icon,
-        size: 20,
-        color: isDark ? colorScheme.onSurfaceVariant : _stone,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: focusColor, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: isDark ? colorScheme.error : _crimson),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: isDark ? colorScheme.error : _crimson,
-          width: 1.5,
-        ),
-      ),
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final localeCode = Localizations.localeOf(context).languageCode;
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
@@ -181,18 +145,51 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     final cardBorder = isDark ? colorScheme.outlineVariant : _border;
 
     return BlocConsumer<BookingBloc, BookingState>(
-      listenWhen: (previous, current) => previous.status != current.status,
+      listenWhen: (previous, current) =>
+          previous.status != current.status || previous.error != current.error,
       listener: (context, state) {
         if (state.status == BookingFormStatus.success &&
             state.booking != null) {
           Navigator.of(context).pop(state.booking);
+          return;
+        }
+        if (state.status == BookingFormStatus.failure && state.error != null) {
+          final announcement =
+              l10n.bookingFailedAnnouncement(state.error!.message);
+          SemanticsService.sendAnnouncement(
+            View.of(context),
+            announcement,
+            Directionality.of(context),
+          );
         }
       },
       builder: (context, state) {
         final isSubmitting = state.status == BookingFormStatus.submitting;
         final error = state.error;
-        final isStaleError = error is NotEnoughSeatsException ||
-            error is TripDepartedException;
+        final isStaleError = state.isStaleAvailability;
+        final remainingAfterBooking =
+            (widget.trip.remainingSeats - _seats).clamp(0, widget.trip.capacity);
+        final ratioAfter = widget.trip.capacity == 0
+            ? 0.0
+            : remainingAfterBooking / widget.trip.capacity;
+        final Color seatsBadgeBg;
+        final Color seatsBadgeFg;
+        if (ratioAfter <= 0.10) {
+          seatsBadgeBg = isDark ? colorScheme.errorContainer : _crimsonBg;
+          seatsBadgeFg = isDark ? colorScheme.onErrorContainer : _crimson;
+        } else if (ratioAfter <= 0.50) {
+          seatsBadgeBg = isDark
+              ? const Color(0xFF78350F).withValues(alpha: 0.45)
+              : const Color(0xFFFEF6E7);
+          seatsBadgeFg = isDark
+              ? const Color(0xFFFCD34D)
+              : const Color(0xFFB45309);
+        } else {
+          seatsBadgeBg = isDark
+              ? colorScheme.primaryContainer
+              : const Color(0xFFEDF4FC);
+          seatsBadgeFg = isDark ? colorScheme.onPrimaryContainer : _gold;
+        }
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -209,7 +206,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Book Shuttle Seats',
+                    l10n.bookShuttleSeats,
                     style: textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: primaryText,
@@ -218,7 +215,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Enter pilgrim details to reserve seats',
+                    l10n.enterPilgrimDetails,
                     style: textTheme.bodySmall?.copyWith(color: mutedText),
                   ),
                   const SizedBox(height: 14),
@@ -230,7 +227,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       border: Border.all(color: cardBorder),
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [
@@ -253,7 +250,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                '${widget.route.origin} → ${widget.route.destination}',
+                                localizedRouteLabel(widget.route, l10n),
                                 style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: primaryText,
@@ -265,36 +262,39 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                         const SizedBox(height: 10),
                         Divider(height: 1, color: cardBorder),
                         const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              '${formatIstShortDate(tripDateIst)} • '
-                              '${formatIstTime12Hour(widget.trip.departureUtc)} IST',
+                              '${formatIstShortDateLocalized(tripDateIst, localeCode)} • '
+                              '${formatIstTimeLocalized(widget.trip.departureUtc, localeCode)} '
+                              '${l10n.istSuffix}',
                               style: textTheme.bodySmall?.copyWith(
                                 color: mutedText,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? colorScheme.tertiaryContainer
-                                    : const Color(0xFFEDF4FC),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '${widget.trip.remainingSeats} '
-                                '${widget.trip.remainingSeats == 1 ? 'seat' : 'seats'} left',
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: isDark
-                                      ? colorScheme.onTertiaryContainer
-                                      : _gold,
-                                  fontWeight: FontWeight.w700,
+                            Semantics(
+                              liveRegion: true,
+                              child: Container(
+                                key: const ValueKey('booking-remaining-badge'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: seatsBadgeBg,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  l10n.seatsLeft(remainingAfterBooking),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: seatsBadgeFg,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -303,57 +303,87 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  TextFormField(
-                    key: const ValueKey('booking-name-field'),
-                    controller: _nameController,
-                    enabled: !isSubmitting,
-                    onChanged: (_) => _notifyEdited(),
-                    textInputAction: TextInputAction.next,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: _inputDecoration(
-                      context: context,
-                      isDark: isDark,
-                      label: 'Full Name',
-                      hint: 'Enter pilgrim name',
-                      icon: Icons.person_outline_rounded,
+                  const SizedBox(height: 12),
+                  Semantics(
+                    label: l10n.fullName,
+                    textField: true,
+                    child: CustomTextFormField(
+                      key: const ValueKey('booking-name-field'),
+                      controller: _nameController,
+                      enabled: !isSubmitting,
+                      onChanged: (_) => _notifyEdited(),
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      labelText: l10n.fullName,
+                      hintText: l10n.fullNameHint,
+                      fillColor: isDark ? colorScheme.surface : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      prefix: Icon(
+                        Icons.person_outline_rounded,
+                        size: 20,
+                        color: mutedText,
+                      ),
+                      borderDecoration: _outlineBorder(color: cardBorder),
+                      enabledBorder: _outlineBorder(color: cardBorder),
+                      focusedBorder: _outlineBorder(
+                        color: isDark ? colorScheme.primary : _gold,
+                        width: 1.5,
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (trimmed.length < 2) {
+                          return l10n.fullNameError;
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (trimmed.length < 2) {
-                        return 'Enter at least 2 characters.';
-                      }
-                      return null;
-                    },
                   ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    key: const ValueKey('booking-phone-field'),
-                    controller: _phoneController,
-                    enabled: !isSubmitting,
-                    onChanged: (_) => _notifyEdited(),
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.done,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    decoration: _inputDecoration(
-                      context: context,
-                      isDark: isDark,
-                      label: 'Mobile Number',
-                      hint: '10-digit number starting with 6-9',
-                      icon: Icons.phone_outlined,
+                  const SizedBox(height: 4),
+                  Semantics(
+                    label: l10n.mobileNumber,
+                    textField: true,
+                    child: CustomTextFormField(
+                      key: const ValueKey('booking-phone-field'),
+                      controller: _phoneController,
+                      enabled: !isSubmitting,
+                      onChanged: (_) => _notifyEdited(),
+                      textInputType: TextInputType.phone,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      labelText: l10n.mobileNumber,
+                      hintText: l10n.mobileNumberHint,
+                      fillColor: isDark ? colorScheme.surface : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      prefix: Icon(
+                        Icons.phone_outlined,
+                        size: 20,
+                        color: mutedText,
+                      ),
+                      borderDecoration: _outlineBorder(color: cardBorder),
+                      enabledBorder: _outlineBorder(color: cardBorder),
+                      focusedBorder: _outlineBorder(
+                        color: isDark ? colorScheme.primary : _gold,
+                        width: 1.5,
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (!_phonePattern.hasMatch(trimmed)) {
+                          return l10n.mobileNumberError;
+                        }
+                        return null;
+                      },
                     ),
-                    validator: (value) {
-                      final trimmed = value?.trim() ?? '';
-                      if (!_phonePattern.hasMatch(trimmed)) {
-                        return 'Enter a valid 10-digit mobile number starting with 6-9.';
-                      }
-                      return null;
-                    },
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -364,29 +394,31 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: cardBorder),
                     ),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Seats',
-                                style: textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: primaryText,
-                                ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.seats,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: primaryText,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Max $_maxAllowedSeats '
-                                '${_maxAllowedSeats == 1 ? 'seat' : 'seats'} for this trip',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: mutedText,
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.maxSeatsForTrip(_maxAllowedSeats),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: mutedText,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                         Container(
                           decoration: BoxDecoration(
@@ -401,27 +433,42 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                             children: [
                               IconButton(
                                 key: const ValueKey('seats-decrement'),
-                                tooltip: 'Decrease seats',
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                tooltip: l10n.decreaseSeats,
                                 onPressed: isSubmitting || _seats <= 1
                                     ? null
                                     : _decrementSeats,
                                 icon: const Icon(Icons.remove_rounded),
                               ),
-                              SizedBox(
-                                width: 32,
-                                child: Text(
-                                  '$_seats',
-                                  key: const ValueKey('seats-count'),
-                                  textAlign: TextAlign.center,
-                                  style: textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryText,
+                              Semantics(
+                                liveRegion: true,
+                                label: l10n.selectedSeatsCount(_seats),
+                                child: ExcludeSemantics(
+                                  child: ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(minWidth: 32),
+                                    child: Text(
+                                      '$_seats',
+                                      key: const ValueKey('seats-count'),
+                                      textAlign: TextAlign.center,
+                                      style: textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: primaryText,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                               IconButton(
                                 key: const ValueKey('seats-increment'),
-                                tooltip: 'Increase seats',
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                tooltip: l10n.increaseSeats,
                                 onPressed:
                                     isSubmitting || _seats >= _maxAllowedSeats
                                         ? null
@@ -437,73 +484,86 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   if (state.status == BookingFormStatus.failure &&
                       error != null) ...[
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark ? colorScheme.errorContainer : _crimsonBg,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: (isDark ? colorScheme.error : _crimson)
-                              .withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            error.message,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: isDark
-                                  ? colorScheme.onErrorContainer
-                                  : _crimson,
-                            ),
+                    Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color:
+                              isDark ? colorScheme.errorContainer : _crimsonBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: (isDark ? colorScheme.error : _crimson)
+                                .withValues(alpha: 0.3),
                           ),
-                          if (state.editedAfterFailure) ...[
-                            const SizedBox(height: 4),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              'Details updated — submitting will check if your '
-                              'previous attempt went through first.',
-                              key: const ValueKey('edited-after-failure-note'),
-                              style: textTheme.bodySmall?.copyWith(
+                              error.message,
+                              style: textTheme.bodyMedium?.copyWith(
                                 color: isDark
                                     ? colorScheme.onErrorContainer
-                                    : _crimson.withValues(alpha: 0.85),
+                                    : _crimson,
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                key: const ValueKey('booking-retry-button'),
-                                onPressed: isSubmitting ? null : _submit,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: isDark
+                            if (state.editedAfterFailure) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.editedAfterFailureNote,
+                                key: const ValueKey(
+                                  'edited-after-failure-note',
+                                ),
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: isDark
                                       ? colorScheme.onErrorContainer
-                                      : _crimson,
-                                  side: BorderSide(
-                                    color: isDark
-                                        ? colorScheme.error
-                                        : _crimson,
-                                  ),
+                                      : _crimson.withValues(alpha: 0.85),
                                 ),
-                                icon:
-                                    const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Retry'),
                               ),
-                              if (isStaleError &&
-                                  widget.onStaleAvailability != null)
-                                TextButton(
-                                  onPressed: () {
-                                    widget.onStaleAvailability!();
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: const Text('Refresh trips'),
-                                ),
                             ],
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  key: const ValueKey('booking-retry-button'),
+                                  onPressed: isSubmitting ? null : _submit,
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                    foregroundColor: isDark
+                                        ? colorScheme.onErrorContainer
+                                        : _crimson,
+                                    side: BorderSide(
+                                      color: isDark
+                                          ? colorScheme.error
+                                          : _crimson,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.retry),
+                                ),
+                                if (isStaleError &&
+                                    widget.onStaleAvailability != null)
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    onPressed: () {
+                                      widget.onStaleAvailability!();
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: Text(l10n.refreshTrips),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -516,22 +576,24 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       foregroundColor:
                           isDark ? colorScheme.onPrimary : Colors.white,
                       minimumSize: const Size.fromHeight(52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     child: isSubmitting
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
+                        ? ShimmerProgressBar(
+                            width: 140,
+                            height: 6,
+                            baseColor: Colors.white.withValues(alpha: 0.45),
+                            highlightColor: Colors.white,
                           )
                         : Text(
-                            'Confirm Booking ($_seats '
-                            '${_seats == 1 ? 'seat' : 'seats'})',
+                            l10n.confirmBooking(_seats),
+                            textAlign: TextAlign.center,
                             style: textTheme.titleSmall?.copyWith(
                               color: isDark
                                   ? colorScheme.onPrimary

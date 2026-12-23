@@ -418,17 +418,15 @@ void main() {
         ),
         throwsA(isA<InvalidSeatsException>()),
       );
-      await expectLater(
-        () => api.createBooking(
-          BookingRequest(
-            tripId: validTrip.id,
-            name: 'Valid Name',
-            phone: '9876543210',
-            seats: 7,
-          ),
+      final bookedSeven = await api.createBooking(
+        BookingRequest(
+          tripId: validTrip.id,
+          name: 'Valid Group',
+          phone: '9876543210',
+          seats: 7,
         ),
-        throwsA(isA<InvalidSeatsException>()),
       );
+      expect(bookedSeven.seats, 7);
       await expectLater(
         () => api.getBookings('12345'),
         throwsA(isA<InvalidPhoneException>()),

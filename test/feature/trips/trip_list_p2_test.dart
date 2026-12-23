@@ -7,8 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
+import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/trip_list_bloc.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/i_trips.dart';
 import 'package:shuttle_bus/src/feature/trips/repo/trip_selection_storage.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/trips_repo.dart';
 import 'package:shuttle_bus/src/feature/trips/trip_list_screen.dart';
 import 'package:shuttle_bus/src/routing/app_router_config.dart';
 import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
@@ -118,7 +122,7 @@ void main() {
       final api = _RacingShuttleApi(routes: routes);
 
       final firstBloc = TripListBloc(
-        api,
+        ITrips(api),
         clock: () => nowUtc,
         storage: storage,
       );
@@ -141,7 +145,7 @@ void main() {
 
       // Reopen a fresh bloc backed by the same storage.
       final secondBloc = TripListBloc(
-        api,
+        ITrips(api),
         clock: () => nowUtc,
         storage: storage,
       );
@@ -162,7 +166,11 @@ void main() {
         ),
       );
       final api = _RacingShuttleApi(routes: routes);
-      final bloc = TripListBloc(api, clock: () => nowUtc, storage: storage);
+      final bloc = TripListBloc(
+        ITrips(api),
+        clock: () => nowUtc,
+        storage: storage,
+      );
 
       bloc.add(
         const ApplyDeepLink(
@@ -185,7 +193,11 @@ void main() {
         () async {
       final storage = _InMemorySelectionStorage();
       final api = _RacingShuttleApi(routes: routes);
-      final bloc = TripListBloc(api, clock: () => nowUtc, storage: storage);
+      final bloc = TripListBloc(
+        ITrips(api),
+        clock: () => nowUtc,
+        storage: storage,
+      );
 
       bloc.add(
         const ApplyDeepLink(
@@ -222,7 +234,11 @@ void main() {
       );
 
       final storage = _InMemorySelectionStorage();
-      final bloc = TripListBloc(api, clock: () => nowUtc, storage: storage);
+      final bloc = TripListBloc(
+        ITrips(api),
+        clock: () => nowUtc,
+        storage: storage,
+      );
 
       // Start initial load on NLK-PMB (blocks on slowFirst).
       bloc.add(const InitializeTripList());
@@ -279,16 +295,24 @@ void main() {
         ),
       );
 
+      final repo = ITrips(api);
       await tester.pumpWidget(
-        RepositoryProvider<ShuttleApi>.value(
-          value: api,
-          child: BlocProvider<TripListBloc>(
-            create: (_) => TripListBloc(
-              api,
-              clock: () => nowUtc,
-              storage: storage,
-            ),
+        RepositoryProvider<TripsRepo>.value(
+          value: repo,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<LocaleBloc>(create: (_) => LocaleBloc()),
+              BlocProvider<TripListBloc>(
+                create: (_) => TripListBloc(
+                  repo,
+                  clock: () => nowUtc,
+                  storage: storage,
+                ),
+              ),
+            ],
             child: MaterialApp.router(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
               routeInformationParser: parser,
               routerDelegate: router.routerDelegate,
               routeInformationProvider: provider,
@@ -314,16 +338,24 @@ void main() {
       final storage = _InMemorySelectionStorage();
       final api = _RacingShuttleApi(routes: routes);
 
+      final repo = ITrips(api);
       await tester.pumpWidget(
-        RepositoryProvider<ShuttleApi>.value(
-          value: api,
-          child: BlocProvider<TripListBloc>(
-            create: (_) => TripListBloc(
-              api,
-              clock: () => nowUtc,
-              storage: storage,
-            ),
+        RepositoryProvider<TripsRepo>.value(
+          value: repo,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<LocaleBloc>(create: (_) => LocaleBloc()),
+              BlocProvider<TripListBloc>(
+                create: (_) => TripListBloc(
+                  repo,
+                  clock: () => nowUtc,
+                  storage: storage,
+                ),
+              ),
+            ],
             child: const MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
               home: TripListScreen(),
             ),
           ),
@@ -375,16 +407,24 @@ void main() {
       final storage = _InMemorySelectionStorage();
       final api = _RacingShuttleApi(routes: routes);
 
+      final repo = ITrips(api);
       await tester.pumpWidget(
-        RepositoryProvider<ShuttleApi>.value(
-          value: api,
-          child: BlocProvider<TripListBloc>(
-            create: (_) => TripListBloc(
-              api,
-              clock: () => nowUtc,
-              storage: storage,
-            ),
+        RepositoryProvider<TripsRepo>.value(
+          value: repo,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<LocaleBloc>(create: (_) => LocaleBloc()),
+              BlocProvider<TripListBloc>(
+                create: (_) => TripListBloc(
+                  repo,
+                  clock: () => nowUtc,
+                  storage: storage,
+                ),
+              ),
+            ],
             child: const MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
               home: TripListScreen(),
             ),
           ),

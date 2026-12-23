@@ -2,11 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
 
 import '../core/utils/navigator_service.dart';
 import '../feature/bookings/bloc/my_bookings_bloc.dart';
 import '../feature/bookings/my_bookings_screen.dart';
+import '../feature/bookings/repo/bookings_repo.dart';
 import '../feature/splash/splash_screen.dart';
 import '../feature/trips/trip_list_screen.dart';
 import 'deep_link_parser.dart';
@@ -67,7 +67,7 @@ class AppRouter {
               state: state,
               child: BlocProvider<MyBookingsBloc>(
                 create: (context) => MyBookingsBloc(
-                  context.read<ShuttleApi>(),
+                  context.read<BookingsRepo>(),
                 ),
                 child: const MyBookingsScreen(),
               ),

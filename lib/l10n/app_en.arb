@@ -1,0 +1,154 @@
+{
+  "@@locale": "en",
+  "appTitle": "Shuttle Bus",
+  "appSubtitle": "Pilgrim Express • IST Schedule",
+  "selectRoute": "SELECT ROUTE",
+  "travelDateIst": "TRAVEL DATE (IST)",
+  "today": "Today",
+  "departures": "DEPARTURES",
+  "tripsSummary": "{total} trips • {available} available",
+  "@tripsSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "available": { "type": "int" }
+    }
+  },
+  "loadingTrips": "Loading trips...",
+  "noTripsScheduled": "No trips scheduled for this date.",
+  "somethingWentWrongTrips": "Something went wrong while loading trips.",
+  "retry": "Retry",
+  "book": "Book",
+  "full": "Full",
+  "departed": "Departed",
+  "seatsLeft": "{count, plural, =1{1 seat left} other{{count} seats left}}",
+  "@seatsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "seatsAvailableOf": "{remaining} of {capacity} seats available",
+  "@seatsAvailableOf": {
+    "placeholders": {
+      "remaining": { "type": "int" },
+      "capacity": { "type": "int" }
+    }
+  },
+  "istDepartureBooked": "IST Departure • {booked} booked",
+  "@istDepartureBooked": {
+    "placeholders": {
+      "booked": { "type": "int" }
+    }
+  },
+  "pickDate": "Pick date",
+  "selectTravelDate": "Select Travel Date (IST)",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied: {link}",
+  "@linkCopied": {
+    "placeholders": {
+      "link": { "type": "String" }
+    }
+  },
+  "myBookings": "My Bookings",
+  "myBookingsSubtitle": "Lookup & manage reservations • IST",
+  "previousSelection": "Previous selection",
+  "dismissMessage": "Dismiss message",
+  "switchLanguageLabel": "Switch language to Malayalam",
+  "languageButtonText": "മ",
+  "bookShuttleSeats": "Book Shuttle Seats",
+  "enterPilgrimDetails": "Enter pilgrim details to reserve seats",
+  "fullName": "Full Name",
+  "fullNameHint": "Enter pilgrim name",
+  "fullNameError": "Enter at least 2 characters.",
+  "mobileNumber": "Mobile Number",
+  "mobileNumberHint": "10-digit number starting with 6-9",
+  "mobileNumberError": "Enter a valid 10-digit mobile number starting with 6-9.",
+  "seats": "Seats",
+  "maxSeatsForTrip": "{count, plural, =1{Max 1 seat for this trip} other{Max {count} seats for this trip}}",
+  "@maxSeatsForTrip": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "decreaseSeats": "Decrease seats",
+  "increaseSeats": "Increase seats",
+  "selectedSeatsCount": "{count, plural, =1{1 seat selected} other{{count} seats selected}}",
+  "@selectedSeatsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "confirmBooking": "{count, plural, =1{Confirm Booking (1 seat)} other{Confirm Booking ({count} seats)}}",
+  "@confirmBooking": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "bookingConfirmed": "{seats, plural, =1{Booking {id} confirmed for 1 seat.} other{Booking {id} confirmed for {seats} seats.}}",
+  "@bookingConfirmed": {
+    "placeholders": {
+      "id": { "type": "String" },
+      "seats": { "type": "int" }
+    }
+  },
+  "bookingFailedAnnouncement": "Booking failed: {message}",
+  "@bookingFailedAnnouncement": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "refreshTrips": "Refresh trips",
+  "editedAfterFailureNote": "Details updated — submitting will check if your previous attempt went through first.",
+  "find": "Find",
+  "enterPhonePrompt": "Enter your mobile number to view bookings.",
+  "loadingBookings": "Loading bookings...",
+  "noBookingsFound": "No bookings found for this phone number.",
+  "unableToLoadBookings": "Unable to load bookings.",
+  "confirmed": "Confirmed",
+  "cancelled": "Cancelled",
+  "cancelBooking": "Cancel Booking",
+  "keepBooking": "Keep Booking",
+  "cancelBookingTitle": "Cancel Booking?",
+  "cancelBookingConfirm": "{seats, plural, =1{Cancel booking {id} for {route} on {date} at {time} IST (1 seat)?} other{Cancel booking {id} for {route} on {date} at {time} IST ({seats} seats)?}}",
+  "@cancelBookingConfirm": {
+    "placeholders": {
+      "id": { "type": "String" },
+      "route": { "type": "String" },
+      "date": { "type": "String" },
+      "time": { "type": "String" },
+      "seats": { "type": "int" }
+    }
+  },
+  "bookingHasBeenCancelled": "This booking has been cancelled.",
+  "departedCancelReason": "Trip has already departed and can no longer be cancelled.",
+  "seatCountBadge": "{count, plural, =1{1 seat} other{{count} seats}}",
+  "@seatCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "placeNilakkal": "Nilakkal",
+  "placePamba": "Pamba",
+  "placeErumeli": "Erumeli",
+  "istSuffix": "IST",
+  "tripBookableSemantics": "{time} IST, {remaining} of {capacity} seats available, tap to book",
+  "@tripBookableSemantics": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "remaining": { "type": "int" },
+      "capacity": { "type": "int" }
+    }
+  },
+  "tripFullSemantics": "{time} IST, full, cannot be booked",
+  "@tripFullSemantics": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "tripDepartedSemantics": "{time} IST, departed, cannot be booked",
+  "@tripDepartedSemantics": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "splashSubtitle": "Pilgrim Express • IST"
+}

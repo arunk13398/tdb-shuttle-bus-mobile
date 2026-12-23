@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/feature/bookings/bloc/my_bookings_bloc.dart';
 import 'package:shuttle_bus/src/feature/bookings/my_bookings_screen.dart';
+import 'package:shuttle_bus/src/feature/bookings/repo/i_bookings.dart';
 
 class _FakeBookingsApi implements ShuttleApi {
   _FakeBookingsApi({
@@ -112,8 +114,10 @@ void main() {
 
   Widget buildApp(ShuttleApi api) {
     return BlocProvider<MyBookingsBloc>(
-      create: (_) => MyBookingsBloc(api, clock: () => nowUtc),
+      create: (_) => MyBookingsBloc(IBookings(api), clock: () => nowUtc),
       child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: MyBookingsScreen(),
       ),
     );
@@ -157,7 +161,7 @@ void main() {
       await lookupPhone(tester, '5123456789');
 
       expect(
-        find.text('Enter a valid 10-digit number starting with 6-9.'),
+        find.text('Enter a valid 10-digit mobile number starting with 6-9.'),
         findsOneWidget,
       );
       expect(api.getBookingsCalls, 0);

@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Utilities for converting between UTC and Indian Standard Time (IST, UTC+05:30).
 ///
 /// All IST wall-clock values are returned with `isUtc == true` so Dart never
@@ -107,3 +109,29 @@ String istWeekdayShort(DateTime istDate) => _shortWeekdays[istDate.weekday - 1];
 
 /// Returns the short month label (e.g. `Dec`) for an IST calendar date.
 String istMonthShort(DateTime istDate) => _shortMonths[istDate.month - 1];
+
+/// Formats a UTC instant as a localized IST clock label using `intl`.
+///
+/// Always converts via [utcToIst] and never uses `DateTime.toLocal()`.
+String formatIstTimeLocalized(DateTime utc, String locale) {
+  final ist = utcToIst(utc);
+  return DateFormat.jm(locale)
+      .format(ist)
+      .replaceAll('\u202F', ' ')
+      .replaceAll('\u00A0', ' ');
+}
+
+/// Formats an IST calendar date as a localized short date (e.g. `Wed, 23 Dec`).
+String formatIstShortDateLocalized(DateTime istDate, String locale) {
+  return DateFormat('EEE, d MMM', locale).format(istDate);
+}
+
+/// Formats an IST calendar date's short weekday using [locale].
+String formatIstWeekdayShortLocalized(DateTime istDate, String locale) {
+  return DateFormat.E(locale).format(istDate);
+}
+
+/// Formats an IST calendar date's day and abbreviated month using [locale].
+String formatIstDayMonthLocalized(DateTime istDate, String locale) {
+  return DateFormat('d MMM', locale).format(istDate);
+}

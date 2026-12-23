@@ -56,10 +56,10 @@ class InvalidPhoneException extends ApiException {
   final String phone;
 }
 
-/// Thrown when the requested seat count is outside 1–6.
+/// Thrown when the requested seat count is less than 1.
 class InvalidSeatsException extends ApiException {
   InvalidSeatsException(this.seats)
-      : super('Seats must be between 1 and 6 (got $seats).');
+      : super('Seats must be at least 1 (got $seats).');
 
   final int seats;
 }

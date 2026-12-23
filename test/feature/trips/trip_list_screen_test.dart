@@ -9,7 +9,11 @@ import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/mock_shuttle_api.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/l10n/app_localizations.dart';
+import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/trip_list_bloc.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/i_trips.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/trips_repo.dart';
 import 'package:shuttle_bus/src/feature/trips/trip_list_screen.dart';
 import 'package:shuttle_bus/src/feature/trips/widget/booking_form_sheet.dart';
 
@@ -72,12 +76,20 @@ void main() {
   final nowUtc = DateTime.utc(2026, 12, 23, 1, 30);
 
   Widget buildTestApp(ShuttleApi api) {
-    return RepositoryProvider<ShuttleApi>.value(
-      value: api,
-      child: BlocProvider<TripListBloc>(
-        create: (_) => TripListBloc(api, clock: () => nowUtc)
-          ..add(const InitializeTripList()),
+    final tripsRepo = ITrips(api);
+    return RepositoryProvider<TripsRepo>.value(
+      value: tripsRepo,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<LocaleBloc>(create: (_) => LocaleBloc()),
+          BlocProvider<TripListBloc>(
+            create: (_) => TripListBloc(tripsRepo, clock: () => nowUtc)
+              ..add(const InitializeTripList()),
+          ),
+        ],
         child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: TripListScreen(),
         ),
       ),
@@ -106,7 +118,7 @@ void main() {
       await tester.scrollUntilVisible(
         cardFinder,
         200,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
 
@@ -253,7 +265,7 @@ void main() {
       await tester.scrollUntilVisible(
         fullCard,
         200,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       expect(

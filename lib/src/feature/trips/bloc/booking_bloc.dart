@@ -2,16 +2,17 @@ import 'dart:math';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/src/core/utils/api_failure.dart';
+
+import '../repo/trips_repo.dart';
 
 part 'booking_event.dart';
 part 'booking_state.dart';
 
 class BookingBloc extends Bloc<BookingEvent, BookingState> {
   BookingBloc(
-    this._api, {
+    this.repo, {
     String Function()? requestIdGenerator,
   })  : _requestIdGenerator = requestIdGenerator ?? _defaultRequestIdGenerator(),
         super(const BookingState()) {
@@ -19,13 +20,13 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     on<BookingFormEdited>(_onFormEdited);
   }
 
-  final ShuttleApi _api;
+  final TripsRepo repo;
   final String Function() _requestIdGenerator;
 
   bool _inFlight = false;
   String? _activeRequestId;
   BookingRequest? _lastAttemptRequest;
-  ApiException? _lastAttemptError;
+  ApiFailure? _lastAttemptError;
   bool _editedSinceLastAttempt = false;
 
   static String Function() _defaultRequestIdGenerator() {
@@ -52,6 +53,14 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     }
   }
 
+  bool _isServerFailure(ApiFailure? failure) {
+    if (failure == null) return false;
+    return failure.when(
+      serverError: (_) => true,
+      clientError: (_) => false,
+    );
+  }
+
   Future<void> _onSubmitBooking(
     SubmitBooking event,
     Emitter<BookingState> emit,
@@ -67,10 +76,9 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
     try {
       final previousRequest = _lastAttemptRequest;
-      final previousError = _lastAttemptError;
       final mustVerifyPrevious = _editedSinceLastAttempt &&
           previousRequest != null &&
-          previousError is NetworkException;
+          _isServerFailure(_lastAttemptError);
 
       if (mustVerifyPrevious) {
         emit(
@@ -114,36 +122,29 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         ),
       );
 
-      final booking = await _api.createBooking(requestToSend);
-      _lastAttemptError = null;
-      emit(
-        BookingState(
-          status: BookingFormStatus.success,
-          booking: booking,
-          activeRequestId: _activeRequestId,
-        ),
-      );
-    } on ApiException catch (e) {
-      _lastAttemptError = e;
-      emit(
-        BookingState(
-          status: BookingFormStatus.failure,
-          error: e,
-          activeRequestId: _activeRequestId,
-          editedAfterFailure: _editedSinceLastAttempt,
-        ),
-      );
-    } catch (_) {
-      const error =
-          NetworkException('Unable to complete booking. Please try again.');
-      _lastAttemptError = error;
-      emit(
-        BookingState(
-          status: BookingFormStatus.failure,
-          error: error,
-          activeRequestId: _activeRequestId,
-          editedAfterFailure: _editedSinceLastAttempt,
-        ),
+      final response = await repo.createBooking(requestToSend);
+      response.fold(
+        (failure) {
+          _lastAttemptError = failure;
+          emit(
+            BookingState(
+              status: BookingFormStatus.failure,
+              error: failure,
+              activeRequestId: _activeRequestId,
+              editedAfterFailure: _editedSinceLastAttempt,
+            ),
+          );
+        },
+        (booking) {
+          _lastAttemptError = null;
+          emit(
+            BookingState(
+              status: BookingFormStatus.success,
+              booking: booking,
+              activeRequestId: _activeRequestId,
+            ),
+          );
+        },
       );
     } finally {
       _inFlight = false;
@@ -153,17 +154,22 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   Future<Booking?> _findMatchingConfirmedBooking(
     BookingRequest previousRequest,
   ) async {
-    final details = await _api.getBookings(previousRequest.phone);
-    for (final item in details) {
-      final b = item.booking;
-      if (b.status == BookingStatus.confirmed &&
-          b.tripId == previousRequest.tripId &&
-          b.name == previousRequest.name.trim() &&
-          b.phone == previousRequest.phone.trim() &&
-          b.seats == previousRequest.seats) {
-        return b;
-      }
-    }
-    return null;
+    final response = await repo.getBookings(previousRequest.phone);
+    return response.fold(
+      (_) => null,
+      (details) {
+        for (final item in details) {
+          final b = item.booking;
+          if (b.status == BookingStatus.confirmed &&
+              b.tripId == previousRequest.tripId &&
+              b.name == previousRequest.name.trim() &&
+              b.phone == previousRequest.phone.trim() &&
+              b.seats == previousRequest.seats) {
+            return b;
+          }
+        }
+        return null;
+      },
+    );
   }
 }
