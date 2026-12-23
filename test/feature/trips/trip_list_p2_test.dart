@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shuttle_bus/api/api_exception.dart';
@@ -349,6 +350,54 @@ void main() {
             .selected,
         isTrue,
       );
+    });
+
+    testWidgets('copy link button copies current deep link to clipboard',
+        (tester) async {
+      String? copiedText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map<dynamic, dynamic>;
+            copiedText = args['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
+
+      final storage = _InMemorySelectionStorage();
+      final api = _RacingShuttleApi(routes: routes);
+
+      await tester.pumpWidget(
+        RepositoryProvider<ShuttleApi>.value(
+          value: api,
+          child: BlocProvider<TripListBloc>(
+            create: (_) => TripListBloc(
+              api,
+              clock: () => nowUtc,
+              storage: storage,
+            ),
+            child: const MaterialApp(
+              home: TripListScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('copy-deep-link-button')));
+      await tester.pumpAndSettle();
+
+      const expectedLink = 'tdbshuttle://trips?route=NLK-PMB&date=2026-12-23';
+      expect(copiedText, expectedLink);
+      expect(find.text('Link copied: $expectedLink'), findsOneWidget);
     });
   });
 }
