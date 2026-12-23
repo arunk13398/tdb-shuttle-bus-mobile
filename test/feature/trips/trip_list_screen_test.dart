@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/mock_shuttle_api.dart';
 import 'package:shuttle_bus/api/models.dart';
@@ -62,6 +63,11 @@ class _ControlledShuttleApi implements ShuttleApi {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   // 2026-12-23 07:00 IST == 2026-12-23 01:30 UTC
   final nowUtc = DateTime.utc(2026, 12, 23, 1, 30);
 
