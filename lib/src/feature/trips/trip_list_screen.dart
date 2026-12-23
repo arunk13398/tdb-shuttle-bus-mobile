@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/core/ist.dart';
+import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
+import 'package:shuttle_bus/src/routing/route_path.dart';
 
 import 'bloc/trip_list_bloc.dart';
 import 'widget/booking_form_sheet.dart';
@@ -10,16 +14,16 @@ import 'widget/trip_card.dart';
 class _ClassicPalette {
   const _ClassicPalette._();
 
-  static const Color navy = Color(0xFF16324F);
-  static const Color navySoft = Color(0xFF21466C);
-  static const Color gold = Color(0xFFB68A35);
-  static const Color ivory = Color(0xFFF7F5F0);
-  static const Color border = Color(0xFFE4DDD0);
-  static const Color stone = Color(0xFF6B655B);
-  static const Color ink = Color(0xFF1B2430);
-  static const Color crimson = Color(0xFF8C2D2D);
-  static const Color crimsonBg = Color(0xFFF9ECEC);
-  static const Color goldBg = Color(0xFFF7EFE0);
+  static const Color navy = Color(0xFF0E1116);
+  static const Color navySoft = Color(0xFF0B64D9);
+  static const Color gold = Color(0xFF0B64D9);
+  static const Color ivory = Color(0xFFF6F8FA);
+  static const Color border = Color(0xFFE3E6EC);
+  static const Color stone = Color(0xFF5A6270);
+  static const Color ink = Color(0xFF0E1116);
+  static const Color crimson = Color(0xFFB42318);
+  static const Color crimsonBg = Color(0xFFFEF3F2);
+  static const Color goldBg = Color(0xFFEDF4FC);
 }
 
 class TripListScreen extends StatefulWidget {
@@ -88,6 +92,54 @@ class _TripListScreenState extends State<TripListScreen> {
     }
   }
 
+  Future<void> _copyDeepLink(BuildContext context, TripListState state) async {
+    final routeId = state.selectedRouteId;
+    if (routeId == null) return;
+
+    final link = buildTripsDeepLink(
+      routeId: routeId,
+      dateIst: state.selectedDateIst,
+    ).toString();
+
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _ClassicPalette.navy,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Row(
+          children: [
+            const Icon(
+              Icons.link_rounded,
+              color: Color(0xFF60A5FA),
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Link copied: $link',
+                style: const TextStyle(color: Colors.white),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMyBookings(BuildContext context) async {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final bloc = context.read<TripListBloc>();
+    final seatChanged = await router.pushNamed<bool>(RoutePath.bookings);
+    if (seatChanged == true && context.mounted) {
+      bloc.add(const RefreshTrips());
+    }
+  }
+
   Future<void> _openDatePicker(
     BuildContext context,
     TripListState state,
@@ -147,7 +199,7 @@ class _TripListScreenState extends State<TripListScreen> {
           children: [
             const Icon(
               Icons.check_circle_outline_rounded,
-              color: Color(0xFFE7C873),
+              color: Color(0xFF60A5FA),
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -199,6 +251,7 @@ class _TripListScreenState extends State<TripListScreen> {
           child: Scaffold(
             backgroundColor: canvasColor,
             appBar: AppBar(
+              toolbarHeight: 64,
               elevation: 0,
               scrolledUnderElevation: 0,
               backgroundColor: headerBg,
@@ -237,6 +290,20 @@ class _TripListScreenState extends State<TripListScreen> {
                 ],
               ),
               actions: [
+                IconButton(
+                  key: const ValueKey('copy-deep-link-button'),
+                  tooltip: 'Copy link',
+                  onPressed: state.selectedRouteId == null
+                      ? null
+                      : () => _copyDeepLink(context, state),
+                  icon: const Icon(Icons.link_rounded),
+                ),
+                IconButton(
+                  key: const ValueKey('open-bookings-button'),
+                  tooltip: 'My Bookings',
+                  onPressed: () => _openMyBookings(context),
+                  icon: const Icon(Icons.confirmation_number_outlined),
+                ),
                 IconButton(
                   key: const ValueKey('open-date-picker-button'),
                   tooltip: 'Pick date',
@@ -284,7 +351,7 @@ class _TripListScreenState extends State<TripListScreen> {
                           size: 20,
                           color: isDark
                               ? colorScheme.onTertiaryContainer
-                              : const Color(0xFF7A5A14),
+                              : _ClassicPalette.navySoft,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -310,7 +377,7 @@ class _TripListScreenState extends State<TripListScreen> {
                             size: 18,
                             color: isDark
                                 ? colorScheme.onTertiaryContainer
-                                : const Color(0xFF7A5A14),
+                                : _ClassicPalette.navySoft,
                           ),
                         ),
                       ],
@@ -326,7 +393,7 @@ class _TripListScreenState extends State<TripListScreen> {
                         ? null
                         : const [
                             BoxShadow(
-                              color: Color(0x0816324F),
+                              color: Color(0x0A0E1116),
                               blurRadius: 10,
                               offset: Offset(0, 3),
                             ),
@@ -370,12 +437,12 @@ class _TripListScreenState extends State<TripListScreen> {
                                     : _ClassicPalette.ivory,
                                 selectedColor: isDark
                                     ? colorScheme.primary
-                                    : _ClassicPalette.navy,
+                                    : _ClassicPalette.navySoft,
                                 side: BorderSide(
                                   color: isSelected
                                       ? (isDark
                                           ? colorScheme.primary
-                                          : _ClassicPalette.navy)
+                                          : _ClassicPalette.navySoft)
                                       : borderColor,
                                 ),
                                 shape: RoundedRectangleBorder(
@@ -428,7 +495,7 @@ class _TripListScreenState extends State<TripListScreen> {
                                 style: textTheme.labelSmall?.copyWith(
                                   color: isDark
                                       ? colorScheme.primary
-                                      : const Color(0xFF836019),
+                                      : _ClassicPalette.navySoft,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.2,
                                 ),
@@ -465,12 +532,12 @@ class _TripListScreenState extends State<TripListScreen> {
                                   : _ClassicPalette.ivory,
                               selectedColor: isDark
                                   ? colorScheme.primary
-                                  : _ClassicPalette.navy,
+                                  : _ClassicPalette.navySoft,
                               side: BorderSide(
                                 color: isSelected
                                     ? (isDark
                                         ? colorScheme.primary
-                                        : _ClassicPalette.navy)
+                                        : _ClassicPalette.navySoft)
                                     : borderColor,
                                 width: isSelected ? 1.2 : 1,
                               ),
@@ -488,7 +555,8 @@ class _TripListScreenState extends State<TripListScreen> {
                                       color: isSelected
                                           ? (isDark
                                               ? colorScheme.onPrimary
-                                              : const Color(0xFFE7C873))
+                                              : Colors.white
+                                                  .withValues(alpha: 0.85))
                                           : mutedText,
                                     ),
                                   ),
@@ -575,7 +643,7 @@ class _TripListBody extends StatelessWidget {
                 height: 32,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.8,
-                  color: isDark ? colorScheme.primary : _ClassicPalette.navy,
+                  color: isDark ? colorScheme.primary : _ClassicPalette.navySoft,
                 ),
               ),
               const SizedBox(height: 14),
@@ -637,7 +705,7 @@ class _TripListBody extends StatelessWidget {
                   onPressed: onRetry,
                   style: FilledButton.styleFrom(
                     backgroundColor:
-                        isDark ? colorScheme.primary : _ClassicPalette.navy,
+                        isDark ? colorScheme.primary : _ClassicPalette.navySoft,
                     foregroundColor:
                         isDark ? colorScheme.onPrimary : Colors.white,
                     padding: const EdgeInsets.symmetric(
@@ -728,7 +796,7 @@ class _TripListBody extends StatelessWidget {
             .length;
 
         return RefreshIndicator(
-          color: isDark ? colorScheme.primary : _ClassicPalette.navy,
+          color: isDark ? colorScheme.primary : _ClassicPalette.navySoft,
           onRefresh: onRefresh,
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
