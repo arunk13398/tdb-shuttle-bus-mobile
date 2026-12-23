@@ -12,25 +12,39 @@ class BookingState extends Equatable {
     this.status = BookingFormStatus.initial,
     this.booking,
     this.error,
+    this.activeRequestId,
+    this.editedAfterFailure = false,
   });
 
   final BookingFormStatus status;
   final Booking? booking;
   final ApiException? error;
+  final String? activeRequestId;
+  final bool editedAfterFailure;
 
   BookingState copyWith({
     BookingFormStatus? status,
     Booking? booking,
     ApiException? error,
     bool clearError = false,
+    String? activeRequestId,
+    bool? editedAfterFailure,
   }) {
     return BookingState(
       status: status ?? this.status,
       booking: booking ?? this.booking,
       error: clearError ? null : (error ?? this.error),
+      activeRequestId: activeRequestId ?? this.activeRequestId,
+      editedAfterFailure: editedAfterFailure ?? this.editedAfterFailure,
     );
   }
 
   @override
-  List<Object?> get props => [status, booking, error];
+  List<Object?> get props => [
+        status,
+        booking,
+        error,
+        activeRequestId,
+        editedAfterFailure,
+      ];
 }
