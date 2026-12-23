@@ -9,7 +9,6 @@ import 'package:shuttle_bus/src/routing/app_router_config.dart';
 import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
 import 'package:shuttle_bus/src/theme/theme.dart';
 
-import 'core/flavors/build_config.dart';
 import 'localization/app_localization.dart';
 
 class MyApp extends StatefulWidget {
@@ -69,7 +68,7 @@ class _MyAppState extends State<MyApp> {
             backButtonDispatcher: _router.backButtonDispatcher,
             locale: activeLocale,
             themeAnimationCurve: Curves.decelerate,
-            title: BuildConfig.instance.config.appName,
+            title: 'Shuttle Bus',
             supportedLocales: AppLocalizations.supportedLocales,
             localeResolutionCallback: (locale, supportedLocales) {
               for (final supportedLocale in supportedLocales) {

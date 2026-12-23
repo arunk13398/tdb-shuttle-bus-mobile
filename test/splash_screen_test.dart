@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/main_bloc_provider.dart';
-import 'package:shuttle_bus/src/core/flavors/build_config.dart';
-import 'package:shuttle_bus/src/core/flavors/environment.dart';
 import 'package:shuttle_bus/src/core/services/shared_pref_service/pref_utils.dart';
 import 'package:shuttle_bus/src/feature/splash/animated_splash_screen.dart';
 import 'package:shuttle_bus/src/feature/splash/splash_screen.dart';
@@ -28,13 +26,6 @@ Widget _buildRouterApp() {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUpAll(() {
-    BuildConfig.instantiate(
-      envType: Environment.dev,
-      envConfig: Environment.dev.buildConfig,
-    );
-  });
 
   group('SplashScreen & AppRouter', () {
     testWidgets('navigates from SplashScreen to TripListScreen', (tester) async {
