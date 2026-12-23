@@ -1,0 +1,22 @@
+PODS:
+  - Flutter (1.0.0)
+  - http_interceptor_plus (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - http_interceptor_plus (from `.symlinks/plugins/http_interceptor_plus/ios`)
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  http_interceptor_plus:
+    :path: ".symlinks/plugins/http_interceptor_plus/ios"
+
+SPEC CHECKSUMS:
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  http_interceptor_plus: cd28e881991878e3ddaca5d8bb2cd35409067a27
+
+PODFILE CHECKSUM: 3ba3a73b1b12adcf321a227a745625fe0888cc82
+
+COCOAPODS: 1.17.0
