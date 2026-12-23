@@ -106,12 +106,33 @@ class BookingRequest {
     required this.name,
     required this.phone,
     required this.seats,
+    this.requestId,
   });
 
   final String tripId;
   final String name;
   final String phone;
   final int seats;
+
+  /// Optional client-generated idempotency key. Repeated requests carrying the
+  /// same [requestId] return the original booking without creating duplicates.
+  final String? requestId;
+
+  BookingRequest copyWith({
+    String? tripId,
+    String? name,
+    String? phone,
+    int? seats,
+    String? requestId,
+  }) {
+    return BookingRequest(
+      tripId: tripId ?? this.tripId,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      seats: seats ?? this.seats,
+      requestId: requestId ?? this.requestId,
+    );
+  }
 
   @override
   bool operator ==(Object other) {
@@ -120,16 +141,17 @@ class BookingRequest {
             other.tripId == tripId &&
             other.name == name &&
             other.phone == phone &&
-            other.seats == seats;
+            other.seats == seats &&
+            other.requestId == requestId;
   }
 
   @override
-  int get hashCode => Object.hash(tripId, name, phone, seats);
+  int get hashCode => Object.hash(tripId, name, phone, seats, requestId);
 
   @override
   String toString() =>
       'BookingRequest(tripId: $tripId, name: $name, phone: $phone, '
-      'seats: $seats)';
+      'seats: $seats, requestId: $requestId)';
 }
 
 /// A persisted seat booking record.
