@@ -3,6 +3,7 @@ import 'package:shuttle_bus/l10n/app_localizations.dart';
 
 import '../../routing/route_path.dart';
 import '../../widgets/page_transition.dart';
+import '../../widgets/shimmer/shuttle_shimmers.dart';
 import 'animated_splash_screen.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -73,13 +74,11 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: Color(0xFF0B64D9),
-              ),
+            ShimmerProgressBar(
+              width: 112,
+              height: 4,
+              baseColor: const Color(0xFF0B64D9).withValues(alpha: 0.35),
+              highlightColor: const Color(0xFF60A5FA),
             ),
           ],
         ),

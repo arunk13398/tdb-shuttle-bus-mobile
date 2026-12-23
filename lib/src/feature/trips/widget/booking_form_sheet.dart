@@ -11,6 +11,7 @@ import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
+import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 import '../bloc/booking_bloc.dart';
 
@@ -567,13 +568,11 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       ),
                     ),
                     child: isSubmitting
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
+                        ? ShimmerProgressBar(
+                            width: 140,
+                            height: 6,
+                            baseColor: Colors.white.withValues(alpha: 0.45),
+                            highlightColor: Colors.white,
                           )
                         : Text(
                             l10n.confirmBooking(_seats),

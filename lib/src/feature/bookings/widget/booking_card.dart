@@ -3,6 +3,7 @@ import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
+import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 class BookingCard extends StatelessWidget {
   const BookingCard({
@@ -304,10 +305,12 @@ class BookingCard extends StatelessWidget {
                     ),
                   ),
                   icon: isCancelling
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                      ? ShimmerProgressBar(
+                          width: 20,
+                          height: 4,
+                          baseColor: (isDark ? colorScheme.error : _crimson)
+                              .withValues(alpha: 0.3),
+                          highlightColor: isDark ? colorScheme.error : _crimson,
                         )
                       : const Icon(Icons.close_rounded, size: 16),
                   label: Text(l10n.cancelBooking),

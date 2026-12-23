@@ -11,6 +11,7 @@ import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
 import 'package:shuttle_bus/src/routing/route_path.dart';
+import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 import 'bloc/trip_list_bloc.dart';
 import 'widget/booking_form_sheet.dart';
@@ -804,39 +805,10 @@ class _TripListScreenState extends State<TripListScreen> {
       case TripListStatus.initial:
       case TripListStatus.loading:
         return [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.8,
-                          color: isDark
-                              ? colorScheme.primary
-                              : _ClassicPalette.navySoft,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        l10n.loadingTrips,
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: mutedText,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            sliver: SliverToBoxAdapter(
+              child: TripListShimmer(label: l10n.loadingTrips),
             ),
           ),
         ];

@@ -9,6 +9,7 @@ import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
+import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 import 'bloc/my_bookings_bloc.dart';
 import 'widget/booking_card.dart';
@@ -508,33 +509,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
       case MyBookingsStatus.loading:
         return [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.8,
-                          color: isDark ? colorScheme.primary : _gold,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        l10n.loadingBookings,
-                        style: textTheme.bodyMedium?.copyWith(color: mutedText),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            sliver: SliverToBoxAdapter(
+              child: BookingListShimmer(label: l10n.loadingBookings),
             ),
           ),
         ];
