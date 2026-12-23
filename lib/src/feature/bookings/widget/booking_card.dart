@@ -142,14 +142,16 @@ class BookingCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? colorScheme.surfaceContainerHighest
-                              : const Color(0xFFF2F4F7),
+                              ? colorScheme.errorContainer
+                              : _crimsonBg,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           l10n.departed,
                           style: textTheme.labelSmall?.copyWith(
-                            color: mutedText,
+                            color: isDark
+                                ? colorScheme.onErrorContainer
+                                : _crimson,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

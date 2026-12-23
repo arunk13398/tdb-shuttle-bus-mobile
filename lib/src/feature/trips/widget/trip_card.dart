@@ -40,7 +40,12 @@ class TripCard extends StatelessWidget {
     final isDeparted = trip.hasDeparted(nowUtc);
     final isFull = trip.isFull;
     final isBookable = !isDeparted && !isFull;
-    final isLowSeats = isBookable && trip.remainingSeats <= 10;
+    final availabilityRatio = trip.capacity == 0
+        ? 0.0
+        : (trip.remainingSeats / trip.capacity).clamp(0.0, 1.0);
+    final isCriticalSeats = isBookable && availabilityRatio <= 0.10;
+    final isLowSeats =
+        isBookable && !isCriticalSeats && trip.remainingSeats <= 10;
 
     final String statusLabel;
     final Color statusDot;
@@ -53,19 +58,28 @@ class TripCard extends StatelessWidget {
 
     if (isDeparted) {
       statusLabel = l10n.departed;
-      statusDot = isDark ? colorScheme.outline : const Color(0xFF98A2B3);
-      statusBg = isDark
+      statusDot = isDark ? colorScheme.error : _red;
+      statusBg = isDark ? colorScheme.errorContainer : _redTint;
+      statusFg = isDark ? colorScheme.onErrorContainer : _red;
+      cardBorder =
+          isDark ? colorScheme.error.withValues(alpha: 0.35) : _redBorder;
+      barColor = isDark ? colorScheme.outline : const Color(0xFF98A2B3);
+      iconBg = isDark
           ? colorScheme.surfaceContainerHighest
           : const Color(0xFFF1F3F6);
-      statusFg = isDark ? colorScheme.onSurfaceVariant : _slate;
-      cardBorder = isDark
-          ? colorScheme.outlineVariant.withValues(alpha: 0.45)
-          : _border;
+      iconFg = isDark ? colorScheme.onSurfaceVariant : _slate;
+    } else if (isFull) {
+      statusLabel = l10n.full;
+      statusDot = isDark ? colorScheme.error : _red;
+      statusBg = isDark ? colorScheme.errorContainer : _redTint;
+      statusFg = isDark ? colorScheme.onErrorContainer : _red;
+      cardBorder =
+          isDark ? colorScheme.error.withValues(alpha: 0.35) : _redBorder;
       barColor = statusDot;
       iconBg = statusBg;
       iconFg = statusFg;
-    } else if (isFull) {
-      statusLabel = l10n.full;
+    } else if (isCriticalSeats) {
+      statusLabel = l10n.seatsLeft(trip.remainingSeats);
       statusDot = isDark ? colorScheme.error : _red;
       statusBg = isDark ? colorScheme.errorContainer : _redTint;
       statusFg = isDark ? colorScheme.onErrorContainer : _red;
@@ -97,9 +111,6 @@ class TripCard extends StatelessWidget {
       iconFg = isDark ? colorScheme.onPrimaryContainer : _blue;
     }
 
-    final availabilityRatio = trip.capacity == 0
-        ? 0.0
-        : (trip.remainingSeats / trip.capacity).clamp(0.0, 1.0);
     final bookedSeats =
         (trip.capacity - trip.remainingSeats).clamp(0, trip.capacity);
 
