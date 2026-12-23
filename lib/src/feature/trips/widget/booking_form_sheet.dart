@@ -418,15 +418,6 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                                 color: mutedText,
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              l10n.seatsLeftAfterBooking(remainingAfterBooking),
-                              key: const ValueKey('booking-remaining-caption'),
-                              style: textTheme.labelSmall?.copyWith(
-                                color: seatsBadgeFg,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
                           ],
                         ),
                         Container(

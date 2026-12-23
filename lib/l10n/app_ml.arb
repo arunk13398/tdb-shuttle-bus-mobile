@@ -15,7 +15,6 @@
   "full": "നിറഞ്ഞു",
   "departed": "പുറപ്പെട്ടു",
   "seatsLeft": "{count, plural, =1{1 സീറ്റ് ബാക്കി} other{{count} സീറ്റുകൾ ബാക്കി}}",
-  "seatsLeftAfterBooking": "{count, plural, =0{ബുക്കിംഗിനു ശേഷം 0 സീറ്റ് ബാക്കി} =1{ബുക്കിംഗിനു ശേഷം 1 സീറ്റ് ബാക്കി} other{ബുക്കിംഗിനു ശേഷം {count} സീറ്റുകൾ ബാക്കി}}",
   "seatsAvailableOf": "{capacity} സീറ്റുകളിൽ {remaining} ലഭ്യം",
   "istDepartureBooked": "IST പുറപ്പെടൽ • {booked} ബുക്ക് ചെയ്തു",
   "pickDate": "തീയതി തിരഞ്ഞെടുക്കുക",
