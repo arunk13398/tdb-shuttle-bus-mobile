@@ -29,7 +29,7 @@ Future<Booking?> showBookingFormSheet({
     showDragHandle: true,
     backgroundColor: isDark
         ? Theme.of(context).colorScheme.surfaceContainerLow
-        : const Color(0xFFFBF9F5),
+        : const Color(0xFFF6F8FA),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -64,13 +64,12 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
   static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
   static const int _maxSeatsPerBooking = 6;
 
-  static const Color _navy = Color(0xFF16324F);
-  static const Color _gold = Color(0xFFB68A35);
-  static const Color _border = Color(0xFFE0D9CA);
-  static const Color _stone = Color(0xFF6B655B);
-  static const Color _ink = Color(0xFF1B2430);
-  static const Color _crimson = Color(0xFF8C2D2D);
-  static const Color _crimsonBg = Color(0xFFF9ECEC);
+  static const Color _gold = Color(0xFF0B64D9);
+  static const Color _border = Color(0xFFD9DEE7);
+  static const Color _stone = Color(0xFF5A6270);
+  static const Color _ink = Color(0xFF0E1116);
+  static const Color _crimson = Color(0xFFB42318);
+  static const Color _crimsonBg = Color(0xFFFEF3F2);
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -130,7 +129,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final borderColor = isDark ? colorScheme.outlineVariant : _border;
-    final focusColor = isDark ? colorScheme.primary : _navy;
+    final focusColor = isDark ? colorScheme.primary : _gold;
 
     return InputDecoration(
       labelText: label,
@@ -240,7 +239,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                               decoration: BoxDecoration(
                                 color: isDark
                                     ? colorScheme.primaryContainer
-                                    : const Color(0xFFEAF0F6),
+                                    : const Color(0xFFEDF4FC),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Icon(
@@ -248,7 +247,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                                 size: 18,
                                 color: isDark
                                     ? colorScheme.onPrimaryContainer
-                                    : _navy,
+                                    : _gold,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -285,7 +284,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                               decoration: BoxDecoration(
                                 color: isDark
                                     ? colorScheme.tertiaryContainer
-                                    : const Color(0xFFF7EFE0),
+                                    : const Color(0xFFEDF4FC),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -294,7 +293,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                                 style: textTheme.labelSmall?.copyWith(
                                   color: isDark
                                       ? colorScheme.onTertiaryContainer
-                                      : const Color(0xFF836019),
+                                      : _gold,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -393,7 +392,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                           decoration: BoxDecoration(
                             color: isDark
                                 ? colorScheme.surfaceContainerHighest
-                                : const Color(0xFFF7F5F0),
+                                : const Color(0xFFF6F8FA),
                             border: Border.all(color: cardBorder),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -513,19 +512,13 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                     key: const ValueKey('confirm-booking-button'),
                     onPressed: isSubmitting ? null : _submit,
                     style: FilledButton.styleFrom(
-                      backgroundColor: isDark ? colorScheme.primary : _navy,
+                      backgroundColor: isDark ? colorScheme.primary : _gold,
                       foregroundColor:
                           isDark ? colorScheme.onPrimary : Colors.white,
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      side: isDark
-                          ? BorderSide.none
-                          : const BorderSide(
-                              color: _gold,
-                              width: 0.6,
-                            ),
                     ),
                     child: isSubmitting
                         ? const SizedBox(

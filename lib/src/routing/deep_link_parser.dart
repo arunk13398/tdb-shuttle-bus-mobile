@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:shuttle_bus/core/ist.dart';
 
 import 'route_path.dart';
 
@@ -19,6 +20,22 @@ String? resolveDeepLinkRedirect(Uri uri) {
     ).toString();
   }
   return null;
+}
+
+/// Builds a shareable custom-scheme deep link for the selected [routeId] and
+/// IST calendar [dateIst].
+Uri buildTripsDeepLink({
+  required String routeId,
+  required DateTime dateIst,
+}) {
+  return Uri(
+    scheme: shuttleDeepLinkScheme,
+    host: shuttleTripsHost,
+    queryParameters: {
+      'route': routeId,
+      'date': formatIstDateKey(dateIst),
+    },
+  );
 }
 
 /// Normalizes custom-scheme `tdbshuttle://trips?...` URIs before handing them
