@@ -66,6 +66,18 @@ class AppLocalizationsMl extends AppLocalizations {
   }
 
   @override
+  String seatsLeftAfterBooking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ബുക്കിംഗിനു ശേഷം $count സീറ്റുകൾ ബാക്കി',
+      one: 'ബുക്കിംഗിനു ശേഷം 1 സീറ്റ് ബാക്കി',
+      zero: 'ബുക്കിംഗിനു ശേഷം 0 സീറ്റ് ബാക്കി',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String seatsAvailableOf(int remaining, int capacity) {
     return '$capacity സീറ്റുകളിൽ $remaining ലഭ്യം';
   }

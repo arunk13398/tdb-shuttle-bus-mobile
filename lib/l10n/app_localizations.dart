@@ -188,6 +188,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 seat left} other{{count} seats left}}'**
   String seatsLeft(int count);
 
+  /// No description provided for @seatsLeftAfterBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{0 seats left after booking} =1{1 seat left after booking} other{{count} seats left after booking}}'**
+  String seatsLeftAfterBooking(int count);
+
   /// No description provided for @seatsAvailableOf.
   ///
   /// In en, this message translates to:

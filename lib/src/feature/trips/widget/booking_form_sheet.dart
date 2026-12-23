@@ -171,6 +171,29 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
         final isSubmitting = state.status == BookingFormStatus.submitting;
         final error = state.error;
         final isStaleError = state.isStaleAvailability;
+        final remainingAfterBooking =
+            (widget.trip.remainingSeats - _seats).clamp(0, widget.trip.capacity);
+        final ratioAfter = widget.trip.capacity == 0
+            ? 0.0
+            : remainingAfterBooking / widget.trip.capacity;
+        final Color seatsBadgeBg;
+        final Color seatsBadgeFg;
+        if (ratioAfter <= 0.10) {
+          seatsBadgeBg = isDark ? colorScheme.errorContainer : _crimsonBg;
+          seatsBadgeFg = isDark ? colorScheme.onErrorContainer : _crimson;
+        } else if (ratioAfter <= 0.50) {
+          seatsBadgeBg = isDark
+              ? const Color(0xFF78350F).withValues(alpha: 0.45)
+              : const Color(0xFFFEF6E7);
+          seatsBadgeFg = isDark
+              ? const Color(0xFFFCD34D)
+              : const Color(0xFFB45309);
+        } else {
+          seatsBadgeBg = isDark
+              ? colorScheme.primaryContainer
+              : const Color(0xFFEDF4FC);
+          seatsBadgeFg = isDark ? colorScheme.onPrimaryContainer : _gold;
+        }
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
@@ -258,24 +281,24 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? colorScheme.tertiaryContainer
-                                    : const Color(0xFFEDF4FC),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                l10n.seatsLeft(widget.trip.remainingSeats),
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: isDark
-                                      ? colorScheme.onTertiaryContainer
-                                      : _gold,
-                                  fontWeight: FontWeight.w700,
+                            Semantics(
+                              liveRegion: true,
+                              child: Container(
+                                key: const ValueKey('booking-remaining-badge'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: seatsBadgeBg,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  l10n.seatsLeft(remainingAfterBooking),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: seatsBadgeFg,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -397,6 +420,15 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                               l10n.maxSeatsForTrip(_maxAllowedSeats),
                               style: textTheme.bodySmall?.copyWith(
                                 color: mutedText,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.seatsLeftAfterBooking(remainingAfterBooking),
+                              key: const ValueKey('booking-remaining-caption'),
+                              style: textTheme.labelSmall?.copyWith(
+                                color: seatsBadgeFg,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],

@@ -26,6 +26,12 @@
       "count": { "type": "int" }
     }
   },
+  "seatsLeftAfterBooking": "{count, plural, =0{0 seats left after booking} =1{1 seat left after booking} other{{count} seats left after booking}}",
+  "@seatsLeftAfterBooking": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "seatsAvailableOf": "{remaining} of {capacity} seats available",
   "@seatsAvailableOf": {
     "placeholders": {
