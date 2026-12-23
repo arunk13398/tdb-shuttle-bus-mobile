@@ -1,0 +1,102 @@
+name: shuttle_bus
+description: "A new Flutter project."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  #A
+  bloc: ^8.1.4
+
+  #C
+  cached_network_image: ^3.3.1
+  connectivity_plus: ^6.1.3
+  cupertino_icons: ^1.0.8
+
+  #D
+  dartz: ^0.10.1
+  delta_to_html: ^0.2.2
+  dropdown_search: ^5.0.6
+
+  #E
+  equatable: ^2.0.5
+
+  #F
+  feedback: ^3.1.0
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.4
+  flex_color_scheme: ^8.3.0
+  flex_seed_scheme: ^3.5.1
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^8.1.5
+  flutter_device_type: ^0.4.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_quill: ^11.6.0
+  flutter_quill_delta_from_html: ^1.4.1
+  flutter_svg: ^2.0.10+1
+  freezed_annotation: ^3.0.0
+
+  #G
+  go_router: ^13.2.2
+  google_fonts: ^6.3.3
+
+  #H
+  html: ^0.15.4
+  http: ^1.2.2
+  http_interceptor_plus: ^0.0.1
+
+  #I
+  injectable: ^2.4.1
+  intl: any
+
+  #L
+  local_auth: ^2.2.0
+  logger: ^2.6.1
+
+  #P
+  path: ^1.9.0
+  path_provider: ^2.1.5
+
+  #S
+  search_autocomplete: ^1.0.2
+  shared_preferences: ^2.2.2
+  shimmer: ^3.0.0
+
+  #U
+  url_strategy: ^0.3.0
+
+  #W
+  web_socket_channel: ^3.0.1
+
+dev_dependencies:
+  #B
+  build_runner: ^2.4.11
+
+  #F
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+  freezed: ^3.2.3
+
+  #I
+  injectable_generator: ^2.6.1
+
+  #T
+  test: ^1.21.0
+
+dependency_overrides:
+  #C
+  csslib: ^0.17.2
+
+  #F
+  flex_seed_scheme: ^3.5.1
+
+  #I
+  intl: ^0.20.2
+
+flutter:
+  uses-material-design: true
