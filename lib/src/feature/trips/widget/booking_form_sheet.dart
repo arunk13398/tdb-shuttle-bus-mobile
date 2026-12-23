@@ -87,17 +87,27 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     super.dispose();
   }
 
+  void _notifyEdited() {
+    if (!mounted) return;
+    context.read<BookingBloc>().add(const BookingFormEdited());
+  }
+
   void _decrementSeats() {
     if (_seats <= 1) return;
     setState(() => _seats--);
+    _notifyEdited();
   }
 
   void _incrementSeats() {
     if (_seats >= _maxAllowedSeats) return;
     setState(() => _seats++);
+    _notifyEdited();
   }
 
   void _submit() {
+    final bloc = context.read<BookingBloc>();
+    if (bloc.state.status == BookingFormStatus.submitting) return;
+
     final formState = _formKey.currentState;
     if (formState == null || !formState.validate()) return;
     if (_seats < 1 || _seats > _maxAllowedSeats) return;
@@ -108,7 +118,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
       phone: _phoneController.text.trim(),
       seats: _seats,
     );
-    context.read<BookingBloc>().add(SubmitBooking(request));
+    bloc.add(SubmitBooking(request));
   }
 
   InputDecoration _inputDecoration({
@@ -299,6 +309,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                     key: const ValueKey('booking-name-field'),
                     controller: _nameController,
                     enabled: !isSubmitting,
+                    onChanged: (_) => _notifyEdited(),
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
                     decoration: _inputDecoration(
@@ -321,6 +332,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                     key: const ValueKey('booking-phone-field'),
                     controller: _phoneController,
                     enabled: !isSubmitting,
+                    onChanged: (_) => _notifyEdited(),
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.done,
                     inputFormatters: [
@@ -447,6 +459,19 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                                   : _crimson,
                             ),
                           ),
+                          if (state.editedAfterFailure) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Details updated — submitting will check if your '
+                              'previous attempt went through first.',
+                              key: const ValueKey('edited-after-failure-note'),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: isDark
+                                    ? colorScheme.onErrorContainer
+                                    : _crimson.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
