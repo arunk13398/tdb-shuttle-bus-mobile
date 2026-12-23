@@ -249,7 +249,7 @@ class TripCard extends StatelessWidget {
         vertical: 9,
       ),
       decoration: BoxDecoration(
-        color: isDark ? colorScheme.primary : _black,
+        color: isDark ? colorScheme.primary : _blue,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -271,7 +271,7 @@ class TripCard extends StatelessWidget {
           Icon(
             Icons.arrow_forward_rounded,
             size: 14,
-            color: isDark ? colorScheme.onPrimary : const Color(0xFF60A5FA),
+            color: isDark ? colorScheme.onPrimary : Colors.white,
           ),
         ],
       ),
