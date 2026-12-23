@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shuttle_bus/api/shuttle_api.dart';
+
 import '../core/utils/navigator_service.dart';
-import '../feature/Login/login_screen.dart';
-import '../feature/settings/settings_screen.dart';
+import '../feature/bookings/bloc/my_bookings_bloc.dart';
+import '../feature/bookings/my_bookings_screen.dart';
 import '../feature/splash/splash_screen.dart';
 import '../feature/trips/trip_list_screen.dart';
 import 'deep_link_parser.dart';
@@ -12,11 +15,11 @@ import 'route_path.dart';
 class AppRouter {
   static GoRouter returnRouter({String? initialLocation}) {
     final resolvedInitial = initialLocation == null
-        ? '/${RoutePath.trips}'
+        ? RoutePath.root
         : (resolveDeepLinkRedirect(Uri.parse(initialLocation)) ??
             initialLocation);
 
-    final GoRouter router = GoRouter(
+    return GoRouter(
       observers: [GoRouterObserver()],
       debugLogDiagnostics: kDebugMode,
       onException: (context, state, router) {},
@@ -28,6 +31,17 @@ class AppRouter {
       initialLocation: resolvedInitial,
       redirect: (context, state) => resolveDeepLinkRedirect(state.uri),
       routes: [
+        GoRoute(
+          name: RoutePath.splashRoute,
+          path: RoutePath.root,
+          pageBuilder: (context, state) {
+            return buildPageWithDefaultTransition<void>(
+              context: context,
+              state: state,
+              child: const SplashScreen(),
+            );
+          },
+        ),
         GoRoute(
           name: RoutePath.trips,
           path: '/${RoutePath.trips}',
@@ -45,41 +59,23 @@ class AppRouter {
           },
         ),
         GoRoute(
-          name: RoutePath.splashRoute,
-          path: RoutePath.root,
+          name: RoutePath.bookings,
+          path: '/${RoutePath.bookings}',
           pageBuilder: (context, state) {
             return buildPageWithDefaultTransition<void>(
               context: context,
               state: state,
-              child: const SplashScreen(),
-            );
-          },
-        ),
-        GoRoute(
-          name: RoutePath.login,
-          path: '/${RoutePath.login}',
-          pageBuilder: (context, state) {
-            return buildPageWithDefaultTransition<void>(
-              context: context,
-              state: state,
-              child: const LoginScreen(),
-            );
-          },
-        ),
-        GoRoute(
-          name: RoutePath.settings,
-          path: '/${RoutePath.settings}',
-          pageBuilder: (context, state) {
-            return buildPageWithDefaultTransition<void>(
-              context: context,
-              state: state,
-              child: const SettingsScreen(),
+              child: BlocProvider<MyBookingsBloc>(
+                create: (context) => MyBookingsBloc(
+                  context.read<ShuttleApi>(),
+                ),
+                child: const MyBookingsScreen(),
+              ),
             );
           },
         ),
       ],
     );
-    return router;
   }
 }
 

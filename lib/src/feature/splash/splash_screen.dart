@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/services/shared_pref_service/pref_utils.dart';
-import '../../core/services/shared_pref_service/sharedPrefKeys.dart';
 import '../../routing/route_path.dart';
 import '../../widgets/page_transition.dart';
 import 'animated_splash_screen.dart';
@@ -18,40 +16,61 @@ class SplashScreen extends StatelessWidget {
     this.resolveRoute,
   });
 
-  Future<String> _defaultResolveRoute() async {
-    final isLoggedIn = PrefServices.getBool(SharedPrefKey.isLoggedIn) ?? false;
-    return isLoggedIn ? '/${RoutePath.settings}' : '/${RoutePath.login}';
-  }
+  Future<String> _defaultResolveRoute() async => '/${RoutePath.trips}';
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return AnimatedSplashScreen.withScreenRouteFunction(
       animationDuration: animationDuration,
       duration: duration,
       splashTransition: SplashTransition.fadeTransition,
       pageTransitionType: PageTransitionType.fade,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: const Color(0xFF0E1116),
       splash: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
+              color: const Color(0xFF0B64D9).withValues(alpha: 0.18),
               shape: BoxShape.circle,
+              border: Border.all(
+                color: const Color(0xFF0B64D9).withValues(alpha: 0.5),
+              ),
             ),
-            child: Icon(
-              Icons.layers_rounded,
+            child: const Icon(
+              Icons.directions_bus_rounded,
               size: 56,
-              color: colorScheme.onPrimaryContainer,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 16),
-          CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: colorScheme.primary,
+          const SizedBox(height: 18),
+          const Text(
+            'Shuttle Bus',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pilgrim Express • IST',
+            style: TextStyle(
+              fontSize: 12,
+              letterSpacing: 1.0,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              color: Color(0xFF0B64D9),
+            ),
           ),
         ],
       ),
