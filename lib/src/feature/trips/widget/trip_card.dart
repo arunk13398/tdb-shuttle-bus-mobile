@@ -16,15 +16,17 @@ class TripCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   static const Color _black = Color(0xFF0E1116);
-  static const Color _blue = Color(0xFF0B64D9);
-  static const Color _blueTint = Color(0xFFEDF4FC);
-  static const Color _blueBorder = Color(0xFFC8DDF7);
+  static const Color _green = Color(0xFF15803D);
+  static const Color _greenTint = Color(0xFFEDFDF3);
+  static const Color _greenBorder = Color(0xFFBBE9CC);
+  static const Color _amber = Color(0xFFB45309);
+  static const Color _amberTint = Color(0xFFFEF6E7);
+  static const Color _amberBorder = Color(0xFFF6D69E);
   static const Color _red = Color(0xFFB42318);
   static const Color _redTint = Color(0xFFFEF3F2);
   static const Color _redBorder = Color(0xFFF6C7C2);
   static const Color _slate = Color(0xFF5A6270);
   static const Color _mutedTrack = Color(0xFFEBEEF3);
-  static const Color _border = Color(0xFFE3E6EC);
   static const Color _divider = Color(0xFFECEFF4);
   static const Color _disabledSurface = Color(0xFFF7F8FA);
 
@@ -44,8 +46,8 @@ class TripCard extends StatelessWidget {
         ? 0.0
         : (trip.remainingSeats / trip.capacity).clamp(0.0, 1.0);
     final isCriticalSeats = isBookable && availabilityRatio <= 0.10;
-    final isLowSeats =
-        isBookable && !isCriticalSeats && trip.remainingSeats <= 10;
+    final isFillingFast =
+        isBookable && !isCriticalSeats && availabilityRatio <= 0.50;
 
     final String statusLabel;
     final Color statusDot;
@@ -88,27 +90,32 @@ class TripCard extends StatelessWidget {
       barColor = statusDot;
       iconBg = statusBg;
       iconFg = statusFg;
-    } else if (isLowSeats) {
+    } else if (isFillingFast) {
       statusLabel = l10n.seatsLeft(trip.remainingSeats);
-      statusDot = isDark ? colorScheme.primary : _blue;
-      statusBg = isDark ? colorScheme.primaryContainer : _blueTint;
-      statusFg = isDark ? colorScheme.onPrimaryContainer : _blue;
-      cardBorder =
-          isDark ? colorScheme.primary.withValues(alpha: 0.35) : _blueBorder;
+      statusDot = isDark ? const Color(0xFFF59E0B) : _amber;
+      statusBg = isDark
+          ? const Color(0xFF78350F).withValues(alpha: 0.45)
+          : _amberTint;
+      statusFg = isDark ? const Color(0xFFFCD34D) : _amber;
+      cardBorder = isDark
+          ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
+          : _amberBorder;
       barColor = statusDot;
       iconBg = statusBg;
       iconFg = statusFg;
     } else {
       statusLabel = l10n.seatsLeft(trip.remainingSeats);
-      statusDot = isDark ? colorScheme.primary : _blue;
+      statusDot = isDark ? const Color(0xFF4ADE80) : _green;
       statusBg = isDark
-          ? colorScheme.surfaceContainerHighest
-          : const Color(0xFFF2F4F7);
-      statusFg = isDark ? colorScheme.onSurface : _black;
-      cardBorder = isDark ? colorScheme.outlineVariant : _border;
-      barColor = isDark ? colorScheme.primary : _blue;
-      iconBg = isDark ? colorScheme.primaryContainer : _blueTint;
-      iconFg = isDark ? colorScheme.onPrimaryContainer : _blue;
+          ? const Color(0xFF14532D).withValues(alpha: 0.45)
+          : _greenTint;
+      statusFg = isDark ? const Color(0xFF86EFAC) : _green;
+      cardBorder = isDark
+          ? const Color(0xFF4ADE80).withValues(alpha: 0.35)
+          : _greenBorder;
+      barColor = statusDot;
+      iconBg = statusBg;
+      iconFg = statusFg;
     }
 
     final bookedSeats =
