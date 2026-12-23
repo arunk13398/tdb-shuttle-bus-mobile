@@ -11,7 +11,10 @@ import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/feature/bookings/bloc/my_bookings_bloc.dart';
 import 'package:shuttle_bus/src/feature/bookings/my_bookings_screen.dart';
+import 'package:shuttle_bus/src/feature/bookings/repo/i_bookings.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/trip_list_bloc.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/i_trips.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/trips_repo.dart';
 import 'package:shuttle_bus/src/feature/trips/trip_list_screen.dart';
 import 'package:shuttle_bus/src/feature/trips/widget/booking_form_sheet.dart';
 
@@ -99,8 +102,9 @@ void main() {
     TextScaler textScaler = TextScaler.noScaling,
   }) {
     final ownedLocaleBloc = localeBloc ?? LocaleBloc();
-    return RepositoryProvider<ShuttleApi>.value(
-      value: api,
+    final tripsRepo = ITrips(api);
+    return RepositoryProvider<TripsRepo>.value(
+      value: tripsRepo,
       child: MultiBlocProvider(
         providers: [
           if (localeBloc != null)
@@ -108,7 +112,7 @@ void main() {
           else
             BlocProvider<LocaleBloc>(create: (_) => ownedLocaleBloc),
           BlocProvider<TripListBloc>(
-            create: (_) => TripListBloc(api, clock: () => nowUtc)
+            create: (_) => TripListBloc(tripsRepo, clock: () => nowUtc)
               ..add(const InitializeTripList()),
           ),
         ],
@@ -329,7 +333,7 @@ void main() {
 
         await tester.pumpWidget(
           BlocProvider<MyBookingsBloc>(
-            create: (_) => MyBookingsBloc(api, clock: () => nowUtc),
+            create: (_) => MyBookingsBloc(IBookings(api), clock: () => nowUtc),
             child: MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,

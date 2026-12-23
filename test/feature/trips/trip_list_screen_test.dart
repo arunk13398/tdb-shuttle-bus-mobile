@@ -12,6 +12,8 @@ import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/trip_list_bloc.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/i_trips.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/trips_repo.dart';
 import 'package:shuttle_bus/src/feature/trips/trip_list_screen.dart';
 import 'package:shuttle_bus/src/feature/trips/widget/booking_form_sheet.dart';
 
@@ -74,13 +76,14 @@ void main() {
   final nowUtc = DateTime.utc(2026, 12, 23, 1, 30);
 
   Widget buildTestApp(ShuttleApi api) {
-    return RepositoryProvider<ShuttleApi>.value(
-      value: api,
+    final tripsRepo = ITrips(api);
+    return RepositoryProvider<TripsRepo>.value(
+      value: tripsRepo,
       child: MultiBlocProvider(
         providers: [
           BlocProvider<LocaleBloc>(create: (_) => LocaleBloc()),
           BlocProvider<TripListBloc>(
-            create: (_) => TripListBloc(api, clock: () => nowUtc)
+            create: (_) => TripListBloc(tripsRepo, clock: () => nowUtc)
               ..add(const InitializeTripList()),
           ),
         ],

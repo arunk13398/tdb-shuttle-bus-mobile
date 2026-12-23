@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
@@ -14,6 +12,7 @@ import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
 import 'package:shuttle_bus/src/widgets/shimmer/shuttle_shimmers.dart';
 
 import '../bloc/booking_bloc.dart';
+import '../repo/trips_repo.dart';
 
 /// Displays the booking form bottom sheet for [trip] on [route].
 ///
@@ -24,7 +23,7 @@ Future<Booking?> showBookingFormSheet({
   required Trip trip,
   VoidCallback? onStaleAvailability,
 }) {
-  final api = context.read<ShuttleApi>();
+  final repo = context.read<TripsRepo>();
   final isDark = Theme.of(context).brightness == Brightness.dark;
 
   return showModalBottomSheet<Booking>(
@@ -39,7 +38,7 @@ Future<Booking?> showBookingFormSheet({
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => BlocProvider<BookingBloc>(
-      create: (_) => BookingBloc(api),
+      create: (_) => BookingBloc(repo),
       child: BookingFormSheet(
         route: route,
         trip: trip,
@@ -171,8 +170,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
       builder: (context, state) {
         final isSubmitting = state.status == BookingFormStatus.submitting;
         final error = state.error;
-        final isStaleError = error is NotEnoughSeatsException ||
-            error is TripDepartedException;
+        final isStaleError = state.isStaleAvailability;
 
         return Padding(
           padding: EdgeInsets.fromLTRB(

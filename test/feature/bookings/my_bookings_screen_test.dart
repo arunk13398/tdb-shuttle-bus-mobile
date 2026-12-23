@@ -9,6 +9,7 @@ import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/feature/bookings/bloc/my_bookings_bloc.dart';
 import 'package:shuttle_bus/src/feature/bookings/my_bookings_screen.dart';
+import 'package:shuttle_bus/src/feature/bookings/repo/i_bookings.dart';
 
 class _FakeBookingsApi implements ShuttleApi {
   _FakeBookingsApi({
@@ -113,7 +114,7 @@ void main() {
 
   Widget buildApp(ShuttleApi api) {
     return BlocProvider<MyBookingsBloc>(
-      create: (_) => MyBookingsBloc(api, clock: () => nowUtc),
+      create: (_) => MyBookingsBloc(IBookings(api), clock: () => nowUtc),
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,

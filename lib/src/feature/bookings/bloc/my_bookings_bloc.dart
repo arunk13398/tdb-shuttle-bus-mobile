@@ -1,15 +1,16 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
+import 'package:shuttle_bus/src/core/utils/api_failure.dart';
+
+import '../repo/bookings_repo.dart';
 
 part 'my_bookings_event.dart';
 part 'my_bookings_state.dart';
 
 class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
   MyBookingsBloc(
-    this._api, {
+    this.repo, {
     DateTime Function()? clock,
   })  : _clock = clock ?? _defaultClock,
         super(
@@ -27,13 +28,20 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
 
   static final RegExp _phonePattern = RegExp(r'^[6-9]\d{9}$');
 
-  final ShuttleApi _api;
+  final BookingsRepo repo;
   final DateTime Function() _clock;
   int _lookupSequence = 0;
 
   static DateTime _defaultClock() => DateTime.now().toUtc();
 
   DateTime _nowUtc() => _clock().toUtc();
+
+  bool _isServerFailure(ApiFailure failure) {
+    return failure.when(
+      serverError: (_) => true,
+      clientError: (_) => false,
+    );
+  }
 
   Future<void> _onLookupBookings(
     LookupBookings event,
@@ -84,41 +92,33 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
       ),
     );
 
-    try {
-      final results = await _api.getBookings(phone);
-      if (requestId != _lookupSequence) return;
+    final response = await repo.getBookings(phone);
+    if (requestId != _lookupSequence) return;
 
-      emit(
-        state.copyWith(
-          status: results.isEmpty
-              ? MyBookingsStatus.empty
-              : MyBookingsStatus.loaded,
-          bookings: results,
-          nowUtc: _nowUtc(),
-          clearError: true,
-        ),
-      );
-    } on ApiException catch (e) {
-      if (requestId != _lookupSequence) return;
-      emit(
-        state.copyWith(
-          status: MyBookingsStatus.error,
-          bookings: const [],
-          errorMessage: e.message,
-          nowUtc: _nowUtc(),
-        ),
-      );
-    } catch (_) {
-      if (requestId != _lookupSequence) return;
-      emit(
-        state.copyWith(
-          status: MyBookingsStatus.error,
-          bookings: const [],
-          errorMessage: 'Unable to load bookings. Please try again.',
-          nowUtc: _nowUtc(),
-        ),
-      );
-    }
+    response.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            status: MyBookingsStatus.error,
+            bookings: const [],
+            errorMessage: failure.message,
+            nowUtc: _nowUtc(),
+          ),
+        );
+      },
+      (results) {
+        emit(
+          state.copyWith(
+            status: results.isEmpty
+                ? MyBookingsStatus.empty
+                : MyBookingsStatus.loaded,
+            bookings: results,
+            nowUtc: _nowUtc(),
+            clearError: true,
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _onCancelBooking(
@@ -174,78 +174,63 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
       ),
     );
 
-    try {
-      final serverBooking = await _api.cancelBooking(bookingId);
-      final updatedList = state.bookings.map((item) {
-        if (item.booking.id != bookingId) return item;
-        return BookingDetails(
-          booking: serverBooking,
-          trip: item.trip,
-          route: item.route,
+    final response = await repo.cancelBooking(bookingId);
+    await response.fold<Future<void>>(
+      (failure) async {
+        // Revert immediately so a failed cancellation never looks successful.
+        final revertedList = state.bookings.map((item) {
+          if (item.booking.id != bookingId) return item;
+          return previous;
+        }).toList(growable: false);
+
+        final remainingCancelling = Set<String>.from(state.cancellingIds)
+          ..remove(bookingId);
+
+        emit(
+          state.copyWith(
+            bookings: revertedList,
+            cancellingIds: remainingCancelling,
+            cancelErrorMessage: failure.message,
+            clearNotice: true,
+            nowUtc: _nowUtc(),
+          ),
         );
-      }).toList(growable: false);
 
-      final remainingCancelling = Set<String>.from(state.cancellingIds)
-        ..remove(bookingId);
+        // If the response may have been lost after the server cancelled,
+        // refresh the list so the UI reflects the true server state.
+        if (_isServerFailure(failure) && state.phone != null) {
+          await _reconcileAfterLostCancelResponse(
+            phone: state.phone!,
+            bookingId: bookingId,
+            emit: emit,
+          );
+        }
+      },
+      (serverBooking) async {
+        final updatedList = state.bookings.map((item) {
+          if (item.booking.id != bookingId) return item;
+          return BookingDetails(
+            booking: serverBooking,
+            trip: item.trip,
+            route: item.route,
+          );
+        }).toList(growable: false);
 
-      emit(
-        state.copyWith(
-          bookings: updatedList,
-          cancellingIds: remainingCancelling,
-          noticeMessage: 'Booking ${serverBooking.id} has been cancelled.',
-          clearCancelError: true,
-          hasSeatChange: true,
-          nowUtc: _nowUtc(),
-        ),
-      );
-    } on ApiException catch (e) {
-      // Revert immediately so a failed cancellation never looks successful.
-      final revertedList = state.bookings.map((item) {
-        if (item.booking.id != bookingId) return item;
-        return previous;
-      }).toList(growable: false);
+        final remainingCancelling = Set<String>.from(state.cancellingIds)
+          ..remove(bookingId);
 
-      final remainingCancelling = Set<String>.from(state.cancellingIds)
-        ..remove(bookingId);
-
-      emit(
-        state.copyWith(
-          bookings: revertedList,
-          cancellingIds: remainingCancelling,
-          cancelErrorMessage: e.message,
-          clearNotice: true,
-          nowUtc: _nowUtc(),
-        ),
-      );
-
-      // If the response may have been lost after the server cancelled, refresh
-      // the list so the UI reflects the true server state.
-      if (e is NetworkException && state.phone != null) {
-        await _reconcileAfterLostCancelResponse(
-          phone: state.phone!,
-          bookingId: bookingId,
-          emit: emit,
+        emit(
+          state.copyWith(
+            bookings: updatedList,
+            cancellingIds: remainingCancelling,
+            noticeMessage: 'Booking ${serverBooking.id} has been cancelled.',
+            clearCancelError: true,
+            hasSeatChange: true,
+            nowUtc: _nowUtc(),
+          ),
         );
-      }
-    } catch (_) {
-      final revertedList = state.bookings.map((item) {
-        if (item.booking.id != bookingId) return item;
-        return previous;
-      }).toList(growable: false);
-
-      final remainingCancelling = Set<String>.from(state.cancellingIds)
-        ..remove(bookingId);
-
-      emit(
-        state.copyWith(
-          bookings: revertedList,
-          cancellingIds: remainingCancelling,
-          cancelErrorMessage: 'Unable to cancel booking. Please try again.',
-          clearNotice: true,
-          nowUtc: _nowUtc(),
-        ),
-      );
-    }
+      },
+    );
   }
 
   Future<void> _reconcileAfterLostCancelResponse({
@@ -253,28 +238,31 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
     required String bookingId,
     required Emitter<MyBookingsState> emit,
   }) async {
-    try {
-      final refreshed = await _api.getBookings(phone);
-      final matched = refreshed.where((d) => d.booking.id == bookingId);
-      final serverAlreadyCancelled = matched.isNotEmpty &&
-          matched.first.booking.status == BookingStatus.cancelled;
+    final response = await repo.getBookings(phone);
+    response.fold(
+      (_) {
+        // Keep the reverted state and error banner when refresh also fails.
+      },
+      (refreshed) {
+        final matched = refreshed.where((d) => d.booking.id == bookingId);
+        final serverAlreadyCancelled = matched.isNotEmpty &&
+            matched.first.booking.status == BookingStatus.cancelled;
 
-      emit(
-        state.copyWith(
-          status: refreshed.isEmpty
-              ? MyBookingsStatus.empty
-              : MyBookingsStatus.loaded,
-          bookings: refreshed,
-          nowUtc: _nowUtc(),
-          clearCancelError: serverAlreadyCancelled,
-          noticeMessage: serverAlreadyCancelled
-              ? 'Booking $bookingId was cancelled on the server.'
-              : null,
-          hasSeatChange: serverAlreadyCancelled ? true : state.hasSeatChange,
-        ),
-      );
-    } catch (_) {
-      // Keep the reverted state and error banner when refresh also fails.
-    }
+        emit(
+          state.copyWith(
+            status: refreshed.isEmpty
+                ? MyBookingsStatus.empty
+                : MyBookingsStatus.loaded,
+            bookings: refreshed,
+            nowUtc: _nowUtc(),
+            clearCancelError: serverAlreadyCancelled,
+            noticeMessage: serverAlreadyCancelled
+                ? 'Booking $bookingId was cancelled on the server.'
+                : null,
+            hasSeatChange: serverAlreadyCancelled ? true : state.hasSeatChange,
+          ),
+        );
+      },
+    );
   }
 }

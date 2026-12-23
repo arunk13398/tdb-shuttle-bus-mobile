@@ -8,6 +8,7 @@ import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/feature/trips/bloc/booking_bloc.dart';
+import 'package:shuttle_bus/src/feature/trips/repo/i_trips.dart';
 import 'package:shuttle_bus/src/feature/trips/widget/booking_form_sheet.dart';
 
 class _RecordingShuttleApi implements ShuttleApi {
@@ -81,7 +82,7 @@ void main() {
       );
       var counter = 0;
       final bloc = BookingBloc(
-        api,
+        ITrips(api),
         requestIdGenerator: () => 'req-${++counter}',
       );
 
@@ -138,7 +139,7 @@ void main() {
       );
       var counter = 0;
       final bloc = BookingBloc(
-        api,
+        ITrips(api),
         requestIdGenerator: () => 'req-${++counter}',
       );
 
@@ -183,7 +184,7 @@ void main() {
 
       var counter = 0;
       final bloc = BookingBloc(
-        api,
+        ITrips(api),
         requestIdGenerator: () => 'req-${++counter}',
       );
 
@@ -243,7 +244,7 @@ void main() {
 
       var counter = 0;
       final bloc = BookingBloc(
-        api,
+        ITrips(api),
         requestIdGenerator: () => 'req-${++counter}',
       );
 
@@ -295,7 +296,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: BlocProvider<BookingBloc>(
-              create: (_) => BookingBloc(api),
+              create: (_) => BookingBloc(ITrips(api)),
               child: BookingFormSheet(route: route, trip: trip),
             ),
           ),
@@ -368,7 +369,7 @@ void main() {
                     isScrollControlled: true,
                     builder: (_) => BlocProvider<BookingBloc>(
                       create: (_) => BookingBloc(
-                        api,
+                        ITrips(api),
                         requestIdGenerator: () => 'req-fixed-1',
                       ),
                       child: BookingFormSheet(route: route, trip: trip),

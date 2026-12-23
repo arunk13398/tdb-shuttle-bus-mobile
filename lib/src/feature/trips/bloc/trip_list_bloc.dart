@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:shuttle_bus/api/api_exception.dart';
 import 'package:shuttle_bus/api/models.dart';
-import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/src/routing/deep_link_parser.dart';
 
 import '../repo/trip_selection_storage.dart';
+import '../repo/trips_repo.dart';
 
 part 'trip_list_event.dart';
 part 'trip_list_state.dart';
@@ -59,7 +58,7 @@ EventTransformer<T> _concurrentTransformer<T>() {
 
 class TripListBloc extends Bloc<TripListEvent, TripListState> {
   TripListBloc(
-    this._api, {
+    this.repo, {
     DateTime Function()? clock,
     TripSelectionStorage? storage,
   })  : _clock = clock ?? _defaultClock,
@@ -73,7 +72,7 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
     );
   }
 
-  final ShuttleApi _api;
+  final TripsRepo repo;
   final DateTime Function() _clock;
   final TripSelectionStorage _storage;
   int _requestSequence = 0;
@@ -468,78 +467,71 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
       ),
     );
 
-    try {
-      final routes = await _api.getRoutes();
-      if (requestId != _requestSequence) return;
+    final response = await repo.getRoutes();
+    if (requestId != _requestSequence) return;
 
-      if (routes.isEmpty) {
+    await response.fold<Future<void>>(
+      (failure) async {
         emit(
           state.copyWith(
-            status: TripListStatus.empty,
-            routes: const [],
-            trips: const [],
+            status: TripListStatus.error,
+            errorMessage: failure.message,
             nowUtc: _nowUtc(),
           ),
         );
-        return;
-      }
+      },
+      (routes) async {
+        if (routes.isEmpty) {
+          emit(
+            state.copyWith(
+              status: TripListStatus.empty,
+              routes: const [],
+              trips: const [],
+              nowUtc: _nowUtc(),
+            ),
+          );
+          return;
+        }
 
-      SavedTripSelection saved = const SavedTripSelection();
-      if (useSavedSelection) {
-        saved = await _readSavedSelection();
-        if (requestId != _requestSequence) return;
-      }
+        SavedTripSelection saved = const SavedTripSelection();
+        if (useSavedSelection) {
+          saved = await _readSavedSelection();
+          if (requestId != _requestSequence) return;
+        }
 
-      final isDeepLink =
-          deepLinkRouteParam != null || deepLinkDateParam != null;
-      final resolved = _resolveSelection(
-        routes: routes,
-        dates: dates,
-        requestedRouteId: isDeepLink ? deepLinkRouteParam : saved.routeId,
-        requestedDateRaw: isDeepLink ? deepLinkDateParam : null,
-        savedDateIst: isDeepLink ? null : saved.dateIst,
-        isDeepLink: isDeepLink,
-      );
-
-      emit(
-        state.copyWith(
+        final isDeepLink =
+            deepLinkRouteParam != null || deepLinkDateParam != null;
+        final resolved = _resolveSelection(
           routes: routes,
-          selectedRouteId: resolved.routeId,
-          selectedDateIst: resolved.dateIst,
-          noticeMessage: resolved.noticeMessage,
-          clearNotice: resolved.noticeMessage == null,
-          nowUtc: _nowUtc(),
-        ),
-      );
+          dates: dates,
+          requestedRouteId: isDeepLink ? deepLinkRouteParam : saved.routeId,
+          requestedDateRaw: isDeepLink ? deepLinkDateParam : null,
+          savedDateIst: isDeepLink ? null : saved.dateIst,
+          isDeepLink: isDeepLink,
+        );
 
-      await _saveSelection(resolved.routeId, resolved.dateIst);
-      if (requestId != _requestSequence) return;
+        emit(
+          state.copyWith(
+            routes: routes,
+            selectedRouteId: resolved.routeId,
+            selectedDateIst: resolved.dateIst,
+            noticeMessage: resolved.noticeMessage,
+            clearNotice: resolved.noticeMessage == null,
+            nowUtc: _nowUtc(),
+          ),
+        );
 
-      await _loadTrips(
-        routeId: resolved.routeId,
-        dateIst: resolved.dateIst,
-        emit: emit,
-        existingRequestId: requestId,
-      );
-    } on ApiException catch (e) {
-      if (requestId != _requestSequence) return;
-      emit(
-        state.copyWith(
-          status: TripListStatus.error,
-          errorMessage: e.message,
-          nowUtc: _nowUtc(),
-        ),
-      );
-    } catch (_) {
-      if (requestId != _requestSequence) return;
-      emit(
-        state.copyWith(
-          status: TripListStatus.error,
-          errorMessage: 'Unable to load shuttle routes. Please try again.',
-          nowUtc: _nowUtc(),
-        ),
-      );
-    }
+        await _saveSelection(resolved.routeId, resolved.dateIst);
+        if (requestId != _requestSequence) return;
+
+        await _loadTrips(
+          routeId: resolved.routeId,
+          dateIst: resolved.dateIst,
+          emit: emit,
+          existingRequestId: requestId,
+        );
+      },
+    );
   }
 
   Future<void> _loadTrips({
@@ -550,39 +542,32 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
   }) async {
     final requestId = existingRequestId ?? ++_requestSequence;
 
-    try {
-      final trips = await _api.getTrips(routeId, dateIst);
-      if (requestId != _requestSequence) return;
+    final response = await repo.getTrips(routeId, dateIst);
+    if (requestId != _requestSequence) return;
 
-      emit(
-        state.copyWith(
-          status: trips.isEmpty ? TripListStatus.empty : TripListStatus.loaded,
-          trips: trips,
-          nowUtc: _nowUtc(),
-          clearError: true,
-        ),
-      );
-    } on ApiException catch (e) {
-      if (requestId != _requestSequence) return;
-      emit(
-        state.copyWith(
-          status: TripListStatus.error,
-          trips: const [],
-          errorMessage: e.message,
-          nowUtc: _nowUtc(),
-        ),
-      );
-    } catch (_) {
-      if (requestId != _requestSequence) return;
-      emit(
-        state.copyWith(
-          status: TripListStatus.error,
-          trips: const [],
-          errorMessage: 'Unable to load trips. Please try again.',
-          nowUtc: _nowUtc(),
-        ),
-      );
-    }
+    response.fold(
+      (failure) {
+        emit(
+          state.copyWith(
+            status: TripListStatus.error,
+            trips: const [],
+            errorMessage: failure.message,
+            nowUtc: _nowUtc(),
+          ),
+        );
+      },
+      (trips) {
+        emit(
+          state.copyWith(
+            status:
+                trips.isEmpty ? TripListStatus.empty : TripListStatus.loaded,
+            trips: trips,
+            nowUtc: _nowUtc(),
+            clearError: true,
+          ),
+        );
+      },
+    );
   }
 }
 
