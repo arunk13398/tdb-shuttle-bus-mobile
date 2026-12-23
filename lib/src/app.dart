@@ -81,6 +81,33 @@ class _MyAppState extends State<MyApp> {
             theme: ThemeData.light(useMaterial3: true).copyWith(
               colorScheme: MaterialTheme.lightScheme(),
               textTheme: GoogleFonts.poppinsTextTheme(),
+              tooltipTheme: TooltipThemeData(
+                preferBelow: true,
+                verticalOffset: 24,
+                waitDuration: const Duration(milliseconds: 350),
+                showDuration: const Duration(seconds: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0E1116),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF0B64D9).withValues(alpha: 0.6),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x280E1116),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                textStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               pageTransitionsTheme: const PageTransitionsTheme(
                 builders: <TargetPlatform, PageTransitionsBuilder>{
                   TargetPlatform.android:
@@ -91,6 +118,26 @@ class _MyAppState extends State<MyApp> {
             darkTheme: ThemeData.dark(useMaterial3: true).copyWith(
               colorScheme: MaterialTheme.darkScheme(),
               textTheme: GoogleFonts.poppinsTextTheme(),
+              tooltipTheme: TooltipThemeData(
+                preferBelow: true,
+                verticalOffset: 24,
+                waitDuration: const Duration(milliseconds: 350),
+                showDuration: const Duration(seconds: 2),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF3B82F6).withValues(alpha: 0.6),
+                  ),
+                ),
+                textStyle: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               pageTransitionsTheme: const PageTransitionsTheme(
                 builders: <TargetPlatform, PageTransitionsBuilder>{
                   TargetPlatform.android:

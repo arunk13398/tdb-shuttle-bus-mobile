@@ -341,22 +341,27 @@ class _TripListScreenState extends State<TripListScreen> {
                   : Row(
                       children: [
                         if (!state.canGoBack) ...[
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0B64D9)
-                                  .withValues(alpha: 0.24),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: const Color(0xFF3B82F6)
-                                    .withValues(alpha: 0.45),
+                          Tooltip(
+                            message: '${l10n.appTitle} • ${l10n.appSubtitle}',
+                            preferBelow: true,
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0B64D9)
+                                    .withValues(alpha: 0.24),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFF3B82F6)
+                                      .withValues(alpha: 0.45),
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              Icons.directions_bus_rounded,
-                              size: 18,
-                              color: isDark ? colorScheme.primary : Colors.white,
+                              child: Icon(
+                                Icons.directions_bus_rounded,
+                                size: 18,
+                                color:
+                                    isDark ? colorScheme.primary : Colors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
