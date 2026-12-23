@@ -8,6 +8,7 @@ import 'package:shuttle_bus/api/models.dart';
 import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
+import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
 
 import 'bloc/my_bookings_bloc.dart';
 import 'widget/booking_card.dart';
@@ -210,56 +211,50 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                   child: Semantics(
                                     label: l10n.mobileNumber,
                                     textField: true,
-                                    child: TextFormField(
+                                    child: CustomTextFormField(
                                       key: const ValueKey(
                                         'bookings-phone-field',
                                       ),
                                       controller: _phoneController,
-                                      keyboardType: TextInputType.phone,
+                                      textInputType: TextInputType.phone,
                                       textInputAction: TextInputAction.search,
                                       onFieldSubmitted: (_) => _lookup(),
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
                                         LengthLimitingTextInputFormatter(10),
                                       ],
-                                      decoration: InputDecoration(
-                                        labelText: l10n.mobileNumber,
-                                        hintText: l10n.mobileNumberHint,
-                                        filled: true,
-                                        fillColor: isDark
-                                            ? colorScheme.surface
-                                            : _ivory,
-                                        prefixIcon: Icon(
-                                          Icons.phone_outlined,
-                                          size: 20,
-                                          color: mutedText,
-                                        ),
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 14,
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          borderSide:
-                                              BorderSide(color: borderColor),
-                                        ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          borderSide:
-                                              BorderSide(color: borderColor),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          borderSide: BorderSide(
-                                            color: isDark
-                                                ? colorScheme.primary
-                                                : _gold,
-                                            width: 1.5,
-                                          ),
+                                      labelText: l10n.mobileNumber,
+                                      hintText: l10n.mobileNumberHint,
+                                      fillColor: isDark
+                                          ? colorScheme.surface
+                                          : _ivory,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 14,
+                                      ),
+                                      prefix: Icon(
+                                        Icons.phone_outlined,
+                                        size: 20,
+                                        color: mutedText,
+                                      ),
+                                      borderDecoration: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide:
+                                            BorderSide(color: borderColor),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide:
+                                            BorderSide(color: borderColor),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: isDark
+                                              ? colorScheme.primary
+                                              : _gold,
+                                          width: 1.5,
                                         ),
                                       ),
                                       validator: (value) {
@@ -273,35 +268,40 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minWidth: 48,
-                                    minHeight: 48,
-                                  ),
-                                  child: FilledButton(
-                                    key: const ValueKey(
-                                      'bookings-lookup-button',
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
                                     ),
-                                    onPressed:
-                                        state.status == MyBookingsStatus.loading
-                                            ? null
-                                            : _lookup,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size(48, 48),
-                                      backgroundColor:
-                                          isDark ? colorScheme.primary : _gold,
-                                      foregroundColor: isDark
-                                          ? colorScheme.onPrimary
-                                          : Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                    child: FilledButton(
+                                      key: const ValueKey(
+                                        'bookings-lookup-button',
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 18,
-                                        vertical: 12,
+                                      onPressed: state.status ==
+                                              MyBookingsStatus.loading
+                                          ? null
+                                          : _lookup,
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(48, 48),
+                                        backgroundColor: isDark
+                                            ? colorScheme.primary
+                                            : _gold,
+                                        foregroundColor: isDark
+                                            ? colorScheme.onPrimary
+                                            : Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 18,
+                                          vertical: 12,
+                                        ),
                                       ),
+                                      child: Text(l10n.find),
                                     ),
-                                    child: Text(l10n.find),
                                   ),
                                 ),
                               ],

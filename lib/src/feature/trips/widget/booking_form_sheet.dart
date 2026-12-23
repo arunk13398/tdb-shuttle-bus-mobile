@@ -10,6 +10,7 @@ import 'package:shuttle_bus/api/shuttle_api.dart';
 import 'package:shuttle_bus/core/ist.dart';
 import 'package:shuttle_bus/l10n/app_localizations.dart';
 import 'package:shuttle_bus/src/core/localization/locale_bloc.dart';
+import 'package:shuttle_bus/src/widgets/custom_text_form_feild.dart';
 
 import '../bloc/booking_bloc.dart';
 
@@ -123,51 +124,13 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     bloc.add(SubmitBooking(request));
   }
 
-  InputDecoration _inputDecoration({
-    required BuildContext context,
-    required bool isDark,
-    required String label,
-    required String hint,
-    required IconData icon,
+  OutlineInputBorder _outlineBorder({
+    required Color color,
+    double width = 1,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final borderColor = isDark ? colorScheme.outlineVariant : _border;
-    final focusColor = isDark ? colorScheme.primary : _gold;
-
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      filled: true,
-      fillColor: isDark ? colorScheme.surface : Colors.white,
-      prefixIcon: Icon(
-        icon,
-        size: 20,
-        color: isDark ? colorScheme.onSurfaceVariant : _stone,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: focusColor, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: isDark ? colorScheme.error : _crimson),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: isDark ? colorScheme.error : _crimson,
-          width: 1.5,
-        ),
-      ),
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 
@@ -322,23 +285,34 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Semantics(
                     label: l10n.fullName,
                     textField: true,
-                    child: TextFormField(
+                    child: CustomTextFormField(
                       key: const ValueKey('booking-name-field'),
                       controller: _nameController,
                       enabled: !isSubmitting,
                       onChanged: (_) => _notifyEdited(),
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
-                      decoration: _inputDecoration(
-                        context: context,
-                        isDark: isDark,
-                        label: l10n.fullName,
-                        hint: l10n.fullNameHint,
-                        icon: Icons.person_outline_rounded,
+                      labelText: l10n.fullName,
+                      hintText: l10n.fullNameHint,
+                      fillColor: isDark ? colorScheme.surface : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      prefix: Icon(
+                        Icons.person_outline_rounded,
+                        size: 20,
+                        color: mutedText,
+                      ),
+                      borderDecoration: _outlineBorder(color: cardBorder),
+                      enabledBorder: _outlineBorder(color: cardBorder),
+                      focusedBorder: _outlineBorder(
+                        color: isDark ? colorScheme.primary : _gold,
+                        width: 1.5,
                       ),
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
@@ -349,27 +323,38 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 4),
                   Semantics(
                     label: l10n.mobileNumber,
                     textField: true,
-                    child: TextFormField(
+                    child: CustomTextFormField(
                       key: const ValueKey('booking-phone-field'),
                       controller: _phoneController,
                       enabled: !isSubmitting,
                       onChanged: (_) => _notifyEdited(),
-                      keyboardType: TextInputType.phone,
+                      textInputType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(10),
                       ],
-                      decoration: _inputDecoration(
-                        context: context,
-                        isDark: isDark,
-                        label: l10n.mobileNumber,
-                        hint: l10n.mobileNumberHint,
-                        icon: Icons.phone_outlined,
+                      labelText: l10n.mobileNumber,
+                      hintText: l10n.mobileNumberHint,
+                      fillColor: isDark ? colorScheme.surface : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      prefix: Icon(
+                        Icons.phone_outlined,
+                        size: 20,
+                        color: mutedText,
+                      ),
+                      borderDecoration: _outlineBorder(color: cardBorder),
+                      enabledBorder: _outlineBorder(color: cardBorder),
+                      focusedBorder: _outlineBorder(
+                        color: isDark ? colorScheme.primary : _gold,
+                        width: 1.5,
                       ),
                       validator: (value) {
                         final trimmed = value?.trim() ?? '';
@@ -380,7 +365,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
