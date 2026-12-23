@@ -5,6 +5,7 @@ import '../core/utils/navigator_service.dart';
 import '../feature/Login/login_screen.dart';
 import '../feature/settings/settings_screen.dart';
 import '../feature/splash/splash_screen.dart';
+import '../feature/trips/trip_list_screen.dart';
 import 'route_path.dart';
 
 class AppRouter {
@@ -18,8 +19,19 @@ class AppRouter {
       requestFocus: true,
       redirectLimit: 1,
       navigatorKey: NavigatorService.navigatorKey,
-      initialLocation: RoutePath.root,
+      initialLocation: '/${RoutePath.trips}',
       routes: [
+        GoRoute(
+          name: RoutePath.trips,
+          path: '/${RoutePath.trips}',
+          pageBuilder: (context, state) {
+            return buildPageWithDefaultTransition<void>(
+              context: context,
+              state: state,
+              child: const TripListScreen(),
+            );
+          },
+        ),
         GoRoute(
           name: RoutePath.splashRoute,
           path: RoutePath.root,
